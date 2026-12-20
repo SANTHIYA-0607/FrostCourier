@@ -9,9 +9,14 @@
 </p>
 
 <p align="center">
-  <strong>Live AWS Amplify App:</strong> <a href="https://frostcourier.amplify.app/"><strong>https://frostcourier.amplify.app/</strong></a> &nbsp;·&nbsp;
+  <p>
+  <strong>Live AWS Amplify App:</strong> <a href="https://frostcourier.amplify.app/"><strong>https://frostcourier.amplify.app/</strong></a> &nbsp;·&nbsp;</p>
+  <p>
   <strong>Demo Video (&lt; 3 min):</strong> <a href="#demo-video--3-min"><strong>Watch Walkthrough</strong></a> &nbsp;·&nbsp;
+  </p>
+  <p>
   <strong>Verification:</strong> <strong>86/86 Backend Tests Passing</strong>
+  </p>
 </p>
 
 ---
