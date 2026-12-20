@@ -50,13 +50,13 @@
      change src="docs/assets/demo-video-card.svg" to src="https://img.youtube.com/vi/YOUR_YOUTUBE_VIDEO_ID/maxresdefault.jpg"
 -->
 <p align="center">
-  <a href="https://youtu.be/YOUR_YOUTUBE_VIDEO_ID" target="_blank">
+  <a href="https://www.youtube.com/watch?v=BjpzUv8s5Sg" target="_blank">
     <img src="docs/assets/demo-video-card.svg" alt="Watch FrostCourier Demo Video on YouTube" width="88%" />
   </a>
 </p>
 
 <p align="center">
-  <a href="(https://www.youtube.com/watch?v=BjpzUv8s5Sg)"><strong>▶ Watch Full Walkthrough on YouTube</strong></a> &nbsp;·&nbsp;
+  <a href="https://www.youtube.com/watch?v=BjpzUv8s5Sg"><strong>▶ Watch Full Walkthrough on YouTube</strong></a> &nbsp;·&nbsp;
   <a href="https://frostcourier.amplify.app/"><strong>Launch Live App (AWS Amplify)</strong></a>
 </p>
 
