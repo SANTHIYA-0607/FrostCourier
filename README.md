@@ -12,8 +12,7 @@
   <p>
                <strong>Live AWS Amplify App:</strong> <a href="https://frostcourier.amplify.app/"><strong>https://frostcourier.amplify.app/</strong></a></p>
   <p>
-              <strong>Demo Video (&lt; 3 min):</strong> <a href="https://youtu.be/BjpzUv8s5Sg?si=jN2mD51oxEKuIo-T"><strong>Watch Walkthrough</strong></a>
-Walkthrough</strong></a>
+              <strong>Demo Video (&lt; 3 min):</strong> <a href="https://youtu.be/BjpzUv8s5Sg?si=jN2mD51oxEKuIo-T"><strong>Watch Walkthrough</strong></a></strong></a>
   </p>
   <p>
                <strong>Verification:</strong> <strong>86/86 Backend Tests Passing</strong>
@@ -57,7 +56,7 @@ Walkthrough</strong></a>
 </p>
 
 <p align="center">
-  <a href="https://youtu.be/YOUR_YOUTUBE_VIDEO_ID"><strong>▶ Watch Full Walkthrough on YouTube</strong></a> &nbsp;·&nbsp;
+  <a href="(https://www.youtube.com/watch?v=BjpzUv8s5Sg)"><strong>▶ Watch Full Walkthrough on YouTube</strong></a> &nbsp;·&nbsp;
   <a href="https://frostcourier.amplify.app/"><strong>Launch Live App (AWS Amplify)</strong></a>
 </p>
 
