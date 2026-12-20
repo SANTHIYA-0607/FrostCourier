@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FrostCourier — Winter Relief Dispatch Platform</title>
+<style>
+  :root {
+    --bg-base: #0d1015;
+    --bg-surface: rgba(20, 24, 32, 0.86);
+    --bg-elevated: rgba(26, 31, 41, 0.92);
+    --bg-code: #0b0e13;
+    --border-subtle: #252c39;
+    --border-strong: #343e50;
+    --text-primary: #edf2f7;
+    --text-secondary: #9aa7b8;
+    --text-muted: #687588;
+    --teal: #14b8a6;
+    --teal-soft: rgba(20, 184, 166, 0.14);
+    --ice: #38bdf8;
+    --ice-soft: rgba(56, 189, 248, 0.13);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --green: #4ade80;
+    --green-soft: rgba(74, 222, 128, 0.12);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.12);
+    --purple: #c084fc;
+    --mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", Consolas, Menlo, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: var(--bg-base); color: var(--text-primary); font-family: var(--sans); line-height: 1.65; }
+  body { background: radial-gradient(ellipse at 50% 0%, #151c28 0%, #0d1015 58%, #090c10 100%); min-height: 100vh; overflow-x: hidden; position: relative; }
+
+  /* Full-page continuous Snowfall World canvases */
+  #snow-back { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  #snow-front { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; }
+
+  /* Subtle floating Snow Control bar */
+  .snow-hud {
+    position: fixed; top: 14px; right: 16px; z-index: 50;
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(15, 19, 26, 0.84); backdrop-filter: blur(10px);
+    border: 1px solid var(--border-subtle); border-radius: 999px;
+    padding: 5px 10px; font-family: var(--mono); font-size: 11px; color: var(--text-secondary);
+  }
+  .snow-hud button {
+    background: transparent; border: 1px solid transparent; color: var(--text-secondary);
+    font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 999px; cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .snow-hud button:hover { color: var(--text-primary); border-color: var(--border-strong); }
+  .snow-hud button.active { background: var(--ice-soft); color: #bae6fd; border-color: rgba(56, 189, 248, 0.45); }
+
+  /* Main layout container floating cleanly in the snowfall world */
+  .page-shell {
+    position: relative; z-index: 10;
+    max-width: 1160px; margin: 0 auto; padding: 28px 22px 84px;
+  }
+
+  /* =========================================================
+     HERO: ONLY "FrostCourier" AT TOP + COURIER BIKE SCENE
+     ========================================================= */
+  .hero-stage {
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px; overflow: hidden;
+    background: rgba(13, 17, 23, 0.9);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    margin-bottom: 22px;
+  }
+  .hero-title-band {
+    text-align: center; padding: 34px 20px 14px; position: relative;
+  }
+  .hero-wordmark {
+    font-size: clamp(2.6rem, 5.5vw, 4.1rem);
+    font-weight: 700; letter-spacing: 0.06em; line-height: 1.08;
+    background: linear-gradient(100deg, #cbd5e1 10%, #ffffff 42%, #bae6fd 52%, #ffffff 62%, #94a3b8 92%);
+    background-size: 240% auto;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: frostSweep 6s linear infinite;
+    display: inline-block;
+  }
+  @keyframes frostSweep {
+    0% { background-position: 200% center; }
+    100% { background-position: -40% center; }
+  }
+  .hero-hairline {
+    width: 280px; height: 1px; margin: 12px auto 0;
+    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.55), transparent);
+    position: relative;
+  }
+  .hero-hairline::after {
+    content: ""; position: absolute; left: 50%; top: -2.5px; transform: translateX(-50%);
+    width: 6px; height: 6px; border-radius: 50%; background: #7dd3fc;
+    box-shadow: 0 0 10px #38bdf8;
+  }
+  .courier-viewport { position: relative; width: 100%; background: #0d1118; }
+  .courier-viewport svg { display: block; width: 100%; height: auto; }
+  .courier-strip {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 20px; background: #0b0e13; border-top: 1px solid #202735;
+    font-family: var(--mono); font-size: 11.5px; color: var(--text-secondary);
+  }
+  .courier-live-dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--teal); margin-right: 8px; box-shadow: 0 0 8px var(--teal);
+    animation: pulseDot 2s ease-in-out infinite;
+  }
+  @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* =========================================================
+     SITUATION-MATCHED DISPATCH INDEX (NON-TRADITIONAL TOC)
+     ========================================================= */
+  .dispatch-manifest {
+    background: var(--bg-surface); backdrop-filter: blur(8px);
+    border: 1px solid var(--border-subtle); border-radius: 14px;
+    padding: 18px 20px; margin-bottom: 34px;
+  }
+  .manifest-head {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px dashed var(--border-subtle);
+    font-family: var(--mono); font-size: 11.5px; color: var(--text-secondary);
+  }
+  .manifest-head strong { color: var(--text-primary); letter-spacing: 0.08em; }
+  .manifest-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); gap: 10px;
+  }
+  .route-stop {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 11px 13px; border-radius: 10px; text-decoration: none;
+    background: rgba(15, 19, 26, 0.72); border: 1px solid #222936;
+    transition: border-color 0.2s, transform 0.2s, background 0.2s;
+  }
+  .route-stop:hover {
+    border-color: rgba(56, 189, 248, 0.55); background: rgba(23, 30, 42, 0.9);
+    transform: translateY(-1px);
+  }
+  .stop-code {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    color: #7dd3fc; background: var(--ice-soft); border: 1px solid rgba(56, 189, 248, 0.28);
+    padding: 3px 6px; border-radius: 5px; flex-shrink: 0; margin-top: 2px;
+  }
+  .stop-body { display: flex; flex-direction: column; gap: 2px; }
+  .stop-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+  .stop-meta { font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+
+  /* =========================================================
+     SHARED SECTION PANELS
+     ========================================================= */
+  section.doc-section {
+    background: var(--bg-surface); backdrop-filter: blur(8px);
+    border: 1px solid var(--border-subtle); border-radius: 14px;
+    padding: 28px 28px 30px; margin-bottom: 28px;
+  }
+  .sec-kicker {
+    font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
+    color: var(--teal); text-transform: uppercase; margin-bottom: 6px;
+  }
+  h2.sec-title {
+    font-size: 1.55rem; font-weight: 700; color: var(--text-primary);
+    margin-bottom: 14px; letter-spacing: -0.01em;
+  }
+  h3.sub-title {
+    font-size: 1.05rem; font-weight: 650; color: var(--text-primary);
+    margin: 22px 0 10px;
+  }
+  p.lead { color: var(--text-secondary); font-size: 15px; margin-bottom: 14px; }
+  code {
+    font-family: var(--mono); font-size: 0.86em;
+    background: rgba(11, 14, 19, 0.85); border: 1px solid #252d3b;
+    padding: 1.5px 6px; border-radius: 5px; color: #cbd5e1;
+  }
+
+  /* Problem Statement Dispatch Card */
+  .brief-box {
+    border-left: 3px solid var(--amber);
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.08), rgba(15, 19, 26, 0.65) 45%);
+    border-top: 1px solid #2b2720; border-right: 1px solid #262c38; border-bottom: 1px solid #262c38;
+    border-radius: 0 10px 10px 0; padding: 18px 20px; margin: 16px 0 20px;
+  }
+  .brief-label {
+    font-family: var(--mono); font-size: 11px; font-weight: 700; color: #fde68a;
+    letter-spacing: 0.08em; margin-bottom: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  .brief-quote { font-size: 15.5px; color: #f1f5f9; font-style: italic; line-height: 1.65; }
+  .brief-quote strong { color: #fde68a; font-style: normal; }
+
+  .three-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
+  .fact-card {
+    background: rgba(13, 17, 24, 0.78); border: 1px solid #232b38; border-radius: 10px; padding: 16px;
+  }
+  .fact-card h4 { font-size: 14px; color: var(--text-primary); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .fact-card p { font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; }
+
+  /* =========================================================
+     INTERACTIVE MECHANICAL ARCHITECTURE SCHEMATIC
+     ========================================================= */
+  .mech-toolbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    background: #12161f; border: 1px solid var(--border-subtle); border-bottom: none;
+    border-radius: 12px 12px 0 0; padding: 12px 16px;
+  }
+  .mode-switches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mode-btn {
+    font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+    padding: 7px 13px; border-radius: 7px; cursor: pointer;
+    background: #181e29; color: var(--text-secondary); border: 1px solid #2a3342;
+    transition: all 0.18s ease;
+  }
+  .mode-btn:hover { color: var(--text-primary); border-color: #475569; }
+  .mode-btn.active-express { background: rgba(20, 184, 166, 0.16); color: #5eead4; border-color: var(--teal); }
+  .mode-btn.active-live { background: rgba(245, 158, 11, 0.16); color: #fde68a; border-color: var(--amber); }
+  .mode-btn.active-demo { background: rgba(56, 189, 248, 0.16); color: #bae6fd; border-color: var(--ice); }
+
+  .mech-canvas-wrap {
+    background: #0d1016; border: 1px solid var(--border-subtle); overflow: hidden;
+  }
+  .mech-canvas-wrap svg { display: block; width: 100%; height: auto; }
+  .mech-inspector {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    background: #10141c; border: 1px solid var(--border-subtle); border-top: none;
+    border-radius: 0 0 12px 12px; padding: 12px 16px;
+    font-family: var(--mono); font-size: 12px; color: var(--text-secondary);
+  }
+  .mech-inspector strong { color: #5eead4; }
+  .mech-dim { opacity: 0.24; transition: opacity 0.35s ease; }
+  .mech-lit { opacity: 1; transition: opacity 0.35s ease; }
+
+  /* =========================================================
+     INTERACTIVE N8N-STYLE WORKFLOW EXECUTION CANVAS
+     ========================================================= */
+  .n8n-toolbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    background: #141822; border: 1px solid var(--border-subtle); border-bottom: none;
+    border-radius: 12px 12px 0 0; padding: 12px 16px;
+  }
+  .n8n-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn-run {
+    font-family: var(--mono); font-size: 12px; font-weight: 700;
+    background: #115e59; color: #ccfbf1; border: 1px solid #14b8a6;
+    padding: 7px 14px; border-radius: 7px; cursor: pointer; transition: all 0.18s;
+  }
+  .btn-run:hover { background: #0f766e; }
+  .btn-ghost {
+    font-family: var(--mono); font-size: 11.5px;
+    background: #1a202c; color: var(--text-secondary); border: 1px solid #2d3748;
+    padding: 7px 12px; border-radius: 7px; cursor: pointer;
+  }
+  .btn-ghost:hover { color: var(--text-primary); border-color: #475569; }
+  .n8n-stage {
+    background-color: #0e1117;
+    background-image: radial-gradient(#273041 1.1px, transparent 1.1px);
+    background-size: 20px 20px;
+    border: 1px solid var(--border-subtle);
+    padding: 20px 14px 16px; overflow-x: auto;
+  }
+  .n8n-stage svg { display: block; width: 100%; min-width: 920px; height: auto; }
+  .n8n-node { cursor: pointer; transition: filter 0.2s ease; }
+  .n8n-node:hover { filter: brightness(1.14); }
+  .n8n-node-active rect.node-frame { stroke-width: 2.6 !important; filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.45)); }
+  .n8n-drawer {
+    background: #0c0f15; border: 1px solid var(--border-subtle); border-top: none;
+    border-radius: 0 0 12px 12px; padding: 16px 18px;
+    display: grid; grid-template-columns: 1.1fr 1.4fr; gap: 16px;
+  }
+  @media (max-width: 780px) { .n8n-drawer { grid-template-columns: 1fr; } }
+  .drawer-meta h4 { font-family: var(--mono); font-size: 13px; color: #7dd3fc; margin-bottom: 6px; }
+  .drawer-meta p { font-size: 13.5px; color: var(--text-secondary); margin-bottom: 8px; }
+  .drawer-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag-pill {
+    font-family: var(--mono); font-size: 10.5px; padding: 3px 8px; border-radius: 4px;
+    background: #171d28; border: 1px solid #293345; color: #cbd5e1;
+  }
+  .drawer-json {
+    background: #080a0f; border: 1px solid #202735; border-radius: 8px;
+    padding: 12px 14px; font-family: var(--mono); font-size: 11.5px; color: #a7f3d0;
+    overflow-x: auto; white-space: pre; line-height: 1.5;
+  }
+
+  /* =========================================================
+     TABLES, CODE BLOCKS, BUGS & CONTRIBUTORS
+     ========================================================= */
+  .tbl-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--border-subtle); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--text-secondary);
+    background: #131822; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle);
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid #1e2430; color: var(--text-primary); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255, 255, 255, 0.015); }
+  .status-ok { font-family: var(--mono); font-size: 11px; color: var(--green); background: var(--green-soft); padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+  .status-warn { font-family: var(--mono); font-size: 11px; color: #fde68a; background: var(--amber-soft); padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+
+  .bug-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; margin-top: 12px; }
+  .bug-card {
+    background: rgba(13, 17, 24, 0.8); border: 1px solid #232b38; border-radius: 10px; padding: 15px 16px;
+  }
+  .bug-num { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--amber); margin-bottom: 4px; }
+  .bug-card h4 { font-size: 14px; color: var(--text-primary); margin-bottom: 6px; }
+  .bug-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.55; }
+
+  .code-card { position: relative; margin: 10px 0 16px; }
+  .code-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #151a24; border: 1px solid var(--border-subtle); border-bottom: none;
+    border-radius: 8px 8px 0 0; padding: 6px 12px;
+    font-family: var(--mono); font-size: 11px; color: var(--text-secondary);
+  }
+  .copy-btn {
+    background: #1f2735; border: 1px solid #334155; color: #cbd5e1;
+    font-family: var(--mono); font-size: 10.5px; padding: 2px 9px; border-radius: 4px; cursor: pointer;
+  }
+  .copy-btn:hover { background: #293446; color: #fff; }
+  pre.cmd-block {
+    background: var(--bg-code); border: 1px solid var(--border-subtle);
+    border-radius: 0 0 8px 8px; padding: 14px 16px; overflow-x: auto;
+    font-family: var(--mono); font-size: 12.2px; color: #e2e8f0; line-height: 1.55;
+  }
+
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
+  .filter-chip {
+    font-family: var(--mono); font-size: 11px; padding: 5px 11px; border-radius: 6px;
+    background: #151a24; border: 1px solid #283142; color: var(--text-secondary); cursor: pointer;
+  }
+  .filter-chip.active { background: var(--teal-soft); color: #5eead4; border-color: var(--teal); }
+
+  .crew-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 14px; }
+  .crew-card {
+    background: rgba(14, 18, 26, 0.85); border: 1px solid #252e3d; border-radius: 11px; padding: 16px;
+  }
+  .crew-role { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--teal); letter-spacing: 0.08em; margin-bottom: 4px; }
+  .crew-name { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+  .crew-handle { font-family: var(--mono); font-size: 12px; color: #7dd3fc; margin: 2px 0 8px; }
+  .crew-focus { font-size: 13px; color: var(--text-secondary); }
+
+  footer.snow-footer {
+    text-align: center; padding: 26px 20px; border-radius: 14px;
+    background: rgba(14, 18, 25, 0.86); border: 1px solid var(--border-subtle);
+    font-family: var(--mono); font-size: 12px; color: var(--text-secondary);
+  }
+  footer.snow-footer strong { color: var(--text-primary); }
+
+  /* SVG animations inside inline hero/diagrams */
+  .courier-drive { animation: driveRoute 9.5s cubic-bezier(0.36, 0.04, 0.64, 0.96) infinite; }
+  @keyframes driveRoute {
+    0%   { transform: translateX(225px); opacity: 0; }
+    7%   { transform: translateX(255px); opacity: 1; }
+    87%  { transform: translateX(875px); opacity: 1; }
+    95%  { transform: translateX(910px); opacity: 0; }
+    100% { transform: translateX(225px); opacity: 0; }
+  }
+  .bike-bounce { animation: suspBounce 0.42s ease-in-out infinite; }
+  @keyframes suspBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.8px); } }
+  .wheel-spin { animation: spinWheel 0.45s linear infinite; }
+  @keyframes spinWheel { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .puff1 { animation: exhaustPuff 0.9s ease-out infinite; }
+  .puff2 { animation: exhaustPuff 0.9s ease-out infinite 0.45s; }
+  @keyframes exhaustPuff {
+    0% { transform: translate(0,0) scale(0.5); opacity: 0.55; }
+    100% { transform: translate(-24px,-7px) scale(1.7); opacity: 0; }
+  }
+  .route-flow { stroke-dasharray: 8 10; animation: dashMove 1.4s linear infinite; }
+  @keyframes dashMove { to { stroke-dashoffset: -36; } }
+  .beacon { animation: beaconPulse 2.4s ease-out infinite; transform-origin: 1146px 124px; }
+  @keyframes beaconPulse { 0% { transform: scale(0.8); opacity: 0.85; } 100% { transform: scale(2.4); opacity: 0; } }
+  .gear-cw  { animation: rotCW 7s linear infinite; }
+  .gear-ccw { animation: rotCCW 7s linear infinite; }
+  @keyframes rotCW  { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes rotCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+  .bus-flow { stroke-dasharray: 7 9; animation: flowBus 1.3s linear infinite; }
+  @keyframes flowBus { to { stroke-dashoffset: -32; } }
+  .wire-active { stroke-dasharray: 6 6; animation: wireFlow 1.2s linear infinite; }
+  @keyframes wireFlow { to { stroke-dashoffset: -24; } }
+</style>
+</head>
+<body>
+
+<!-- CONTINUOUS FULL-PAGE SNOWFALL WORLD -->
+<canvas id="snow-back" aria-hidden="true"></canvas>
+<canvas id="snow-front" aria-hidden="true"></canvas>
+
+<!-- Discreet Snowfall Control HUD -->
+<div class="snow-hud" role="toolbar" aria-label="Snowfall intensity">
+  <span>SNOW</span>
+  <button id="snow-gentle" class="active" onclick="setSnow('gentle')">Gentle</button>
+  <button id="snow-heavy" onclick="setSnow('heavy')">Blizzard</button>
+  <button id="snow-pause" onclick="setSnow('pause')">Pause</button>
+</div>
+
+<div class="page-shell">
+
+  <!-- ===================================================================
+       1. TOP HERO: ONLY "FrostCourier" + VOLUNTEER MOTORBIKE DISPATCH SCENE
+       =================================================================== -->
+  <header class="hero-stage" id="top">
+    <div class="hero-title-band">
+      <div class="hero-wordmark">FrostCourier</div>
+      <div class="hero-hairline"></div>
+    </div>
+
+    <div class="courier-viewport">
+      <img id="hero-gif" src="assets/hero-courier.gif" alt="FrostCourier — Volunteer Scooty Dispatch from Donor Center to Winter Shelter" style="display:block; width:100%; max-height:460px; object-fit:cover;" onerror="this.style.display='none'; document.getElementById('hero-svg-fallback').style.display='block';" />
+      <svg id="hero-svg-fallback" style="display:none;" viewBox="0 0 1200 305" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Volunteer driving a motorbike carrying blankets from Donor Center to Winter Shelter">
+        <defs>
+          <linearGradient id="skyH" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#0d1118"/>
+            <stop offset="65%" stop-color="#131924"/>
+            <stop offset="100%" stop-color="#192230"/>
+          </linearGradient>
+          <linearGradient id="lampH" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.28"/>
+            <stop offset="48%" stop-color="#f59e0b" stop-opacity="0.09"/>
+            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="warmH" cx="50%" cy="62%" r="55%">
+            <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.24"/>
+            <stop offset="65%" stop-color="#ea580c" stop-opacity="0.06"/>
+            <stop offset="100%" stop-color="#0d1118" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="beamH" x1="0%" y1="50%" x2="100%" y2="50%">
+            <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.72"/>
+            <stop offset="38%" stop-color="#fde68a" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#fef3c7" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="roadH" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#191f29"/>
+            <stop offset="55%" stop-color="#131821"/>
+            <stop offset="100%" stop-color="#0d1117"/>
+          </linearGradient>
+        </defs>
+
+        <rect width="1200" height="305" fill="url(#skyH)"/>
+        <!-- Ridge & Pine treeline -->
+        <path d="M0 218 L75 196 L140 206 L215 186 L285 204 L365 188 L450 205 L535 182 L620 200 L710 185 L800 202 L885 180 L965 198 L1055 186 L1135 200 L1200 188 L1200 250 L0 250 Z" fill="#10151f"/>
+        <g fill="#151d2a">
+          <polygon points="315,228 327,178 339,228"/>
+          <polygon points="338,228 347,190 356,228"/>
+          <polygon points="562,228 575,172 588,228"/>
+          <polygon points="588,228 597,190 606,228"/>
+          <polygon points="828,228 841,175 854,228"/>
+          <polygon points="855,228 865,189 875,228"/>
+        </g>
+
+        <!-- Conical Streetlamps -->
+        <polygon points="440,127 451,127 506,240 385,240" fill="url(#lampH)"/>
+        <rect x="428" y="128" width="3.5" height="106" fill="#334155"/>
+        <path d="M429 130 Q430 122 445 124" fill="none" stroke="#475569" stroke-width="2.8" stroke-linecap="round"/>
+        <ellipse cx="445" cy="126" rx="6" ry="2.6" fill="#fef3c7"/>
+
+        <polygon points="710,127 721,127 776,240 655,240" fill="url(#lampH)"/>
+        <rect x="728" y="128" width="3.5" height="106" fill="#334155"/>
+        <path d="M729 130 Q730 122 715 124" fill="none" stroke="#475569" stroke-width="2.8" stroke-linecap="round"/>
+        <ellipse cx="715" cy="126" rx="6" ry="2.6" fill="#fef3c7"/>
+
+        <!-- LEFT: DONOR CENTER -->
+        <g>
+          <ellipse cx="135" cy="202" rx="112" ry="62" fill="url(#warmH)" opacity="0.58"/>
+          <rect x="46" y="126" width="166" height="108" rx="4" fill="#1c232e" stroke="#334155" stroke-width="1.2"/>
+          <polygon points="36,128 129,92 222,128" fill="#252f3e" stroke="#475569" stroke-width="1.2"/>
+          <path d="M38 127 L129 93 L220 127 L212 130 L129 100 L46 130 Z" fill="#cbd5e1" opacity="0.58"/>
+          <rect x="62" y="136" width="134" height="20" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.6"/>
+          <text x="129" y="150" text-anchor="middle" fill="#bae6fd" font-family="Consolas, Menlo, monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">DONOR CENTER</text>
+          <rect x="62" y="166" width="36" height="28" rx="2" fill="#f59e0b" opacity="0.82"/>
+          <line x1="80" y1="166" x2="80" y2="194" stroke="#1c232e" stroke-width="2"/>
+          <line x1="62" y1="180" x2="98" y2="180" stroke="#1c232e" stroke-width="2"/>
+          <rect x="160" y="166" width="36" height="28" rx="2" fill="#f59e0b" opacity="0.72"/>
+          <line x1="178" y1="166" x2="178" y2="194" stroke="#1c232e" stroke-width="2"/>
+          <rect x="110" y="176" width="38" height="58" rx="2" fill="#111827" stroke="#475569"/>
+          <rect x="114" y="182" width="30" height="20" rx="1" fill="#fbbf24" opacity="0.48"/>
+          <rect x="218" y="212" width="24" height="8" rx="2" fill="#0d9488"/>
+          <rect x="219" y="204" width="22" height="8" rx="2" fill="#38bdf8" opacity="0.85"/>
+          <rect x="220" y="196" width="20" height="8" rx="2" fill="#f59e0b" opacity="0.9"/>
+          <rect x="216" y="220" width="28" height="14" rx="1.5" fill="#475569"/>
+        </g>
+
+        <!-- RIGHT: VERIFIED WINTER SHELTER -->
+        <g>
+          <ellipse cx="1062" cy="202" rx="122" ry="68" fill="url(#warmH)"/>
+          <rect x="978" y="116" width="178" height="118" rx="4" fill="#1f2531" stroke="#3b4658" stroke-width="1.2"/>
+          <polygon points="966,118 1067,78 1168,118" fill="#283140" stroke="#475569" stroke-width="1.2"/>
+          <path d="M968 117 L1067 79 L1166 117 L1157 121 L1067 87 L977 121 Z" fill="#e2e8f0" opacity="0.62"/>
+          <rect x="1116" y="78" width="14" height="26" fill="#334155"/>
+          <rect x="996" y="128" width="142" height="20" rx="3" fill="#0f172a" stroke="#f59e0b" stroke-opacity="0.7"/>
+          <text x="1067" y="142" text-anchor="middle" fill="#fde68a" font-family="Consolas, Menlo, monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">WINTER SHELTER</text>
+          <rect x="996" y="158" width="32" height="26" rx="2" fill="#fbbf24" opacity="0.88"/>
+          <line x1="1012" y1="158" x2="1012" y2="184" stroke="#1f2531" stroke-width="2"/>
+          <rect x="1051" y="158" width="32" height="26" rx="2" fill="#fbbf24" opacity="0.82"/>
+          <line x1="1067" y1="158" x2="1067" y2="184" stroke="#1f2531" stroke-width="2"/>
+          <rect x="1106" y="158" width="32" height="26" rx="2" fill="#fbbf24" opacity="0.75"/>
+          <line x1="1122" y1="158" x2="1122" y2="184" stroke="#1f2531" stroke-width="2"/>
+          <rect x="1049" y="194" width="36" height="40" rx="2" fill="#f59e0b" opacity="0.86"/>
+          <polygon points="1049,234 1085,234 1104,250 1030,250" fill="#fbbf24" opacity="0.24"/>
+          <circle class="beacon" cx="1146" cy="124" r="5" fill="#4ade80"/>
+          <circle cx="1146" cy="124" r="3.5" fill="#4ade80"/>
+        </g>
+
+        <!-- Road Surface -->
+        <rect x="0" y="228" width="1200" height="12" fill="#334155" opacity="0.35"/>
+        <rect x="0" y="234" width="1200" height="71" fill="url(#roadH)"/>
+        <line x1="0" y1="234" x2="1200" y2="234" stroke="#475569" stroke-opacity="0.45" stroke-width="1.2"/>
+        <line x1="228" y1="268" x2="965" y2="268" stroke="#38bdf8" stroke-opacity="0.42" stroke-width="2" class="route-flow"/>
+
+        <!-- ANIMATED VOLUNTEER ON MOTORBIKE WITH STRAPPED BLANKETS -->
+        <g class="courier-drive">
+          <g transform="translate(0, 204)">
+            <circle class="puff1" cx="-6" cy="48" r="4" fill="#cbd5e1"/>
+            <circle class="puff2" cx="-10" cy="46" r="3.2" fill="#94a3b8"/>
+            <ellipse cx="44" cy="63" rx="46" ry="5" fill="#000" opacity="0.6"/>
+            <polygon points="84,26 242,4 242,64 84,38" fill="url(#beamH)"/>
+
+            <!-- Rear Wheel -->
+            <g transform="translate(18, 49)">
+              <circle r="13.5" fill="#0f172a" stroke="#64748b" stroke-width="3.2"/>
+              <circle r="9.5" fill="none" stroke="#94a3b8" stroke-width="1"/>
+              <g class="wheel-spin">
+                <line x1="-9" y1="0" x2="9" y2="0" stroke="#94a3b8" stroke-width="1"/>
+                <line x1="0" y1="-9" x2="0" y2="9" stroke="#94a3b8" stroke-width="1"/>
+                <line x1="-6.4" y1="-6.4" x2="6.4" y2="6.4" stroke="#64748b" stroke-width="0.9"/>
+                <line x1="-6.4" y1="6.4" x2="6.4" y2="-6.4" stroke="#64748b" stroke-width="0.9"/>
+              </g>
+              <circle r="2.6" fill="#cbd5e1"/>
+            </g>
+            <!-- Front Wheel -->
+            <g transform="translate(76, 49)">
+              <circle r="13.5" fill="#0f172a" stroke="#64748b" stroke-width="3.2"/>
+              <circle r="9.5" fill="none" stroke="#94a3b8" stroke-width="1"/>
+              <g class="wheel-spin">
+                <line x1="-9" y1="0" x2="9" y2="0" stroke="#94a3b8" stroke-width="1"/>
+                <line x1="0" y1="-9" x2="0" y2="9" stroke="#94a3b8" stroke-width="1"/>
+                <line x1="-6.4" y1="-6.4" x2="6.4" y2="6.4" stroke="#64748b" stroke-width="0.9"/>
+                <line x1="-6.4" y1="6.4" x2="6.4" y2="-6.4" stroke="#64748b" stroke-width="0.9"/>
+              </g>
+              <circle r="2.6" fill="#cbd5e1"/>
+            </g>
+
+            <!-- Bike Frame + Rider + Blankets -->
+            <g class="bike-bounce">
+              <path d="M4 47 L28 49 L46 47" fill="none" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round"/>
+              <rect x="36" y="38" width="18" height="13" rx="2.5" fill="#334155" stroke="#64748b"/>
+              <line x1="4" y1="31" x2="26" y2="31" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>
+              <rect x="5" y="23" width="21" height="7" rx="2" fill="#0d9488" stroke="#5eead4" stroke-width="0.6"/>
+              <rect x="6" y="16" width="19" height="7" rx="2" fill="#f59e0b" stroke="#fde68a" stroke-width="0.6"/>
+              <rect x="7" y="10" width="17" height="6" rx="2" fill="#38bdf8" stroke="#bae6fd" stroke-width="0.6"/>
+              <line x1="15" y1="10" x2="15" y2="31" stroke="#e2e8f0" stroke-width="1.3"/>
+              <path d="M22 33 L44 33 L58 26 L68 28 L76 49" fill="none" stroke="#cbd5e1" stroke-width="2.8" stroke-linejoin="round"/>
+              <path d="M24 31 Q35 28 45 32 L43 36 L24 35 Z" fill="#1e293b"/>
+              <path d="M45 29 Q55 21 66 27 L62 34 L45 34 Z" fill="#14b8a6" stroke="#5eead4" stroke-width="0.8"/>
+              <path d="M64 38 Q76 32 86 38" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"/>
+              <line x1="65" y1="22" x2="72" y2="32" stroke="#cbd5e1" stroke-width="2.4"/>
+              <rect x="74" y="26" width="8" height="7" rx="2" fill="#e2e8f0"/>
+              <ellipse cx="83" cy="29.5" rx="2" ry="3" fill="#fef3c7"/>
+              <rect x="7" y="33" width="4" height="3.5" rx="1" fill="#ef4444"/>
+              <path d="M38 32 L48 41 L46 50" fill="none" stroke="#1e293b" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="44" y="48" width="9" height="4" rx="1.5" fill="#0f172a"/>
+              <path d="M35 31 L43 13 L54 16 L47 32 Z" fill="#334155" stroke="#64748b" stroke-width="0.9"/>
+              <line x1="39" y1="22" x2="50" y2="24" stroke="#38bdf8" stroke-width="2.2"/>
+              <path d="M48 16 L58 22 L66 22" fill="none" stroke="#475569" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M42 13 Q34 15 29 12" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="50" cy="7" r="7.2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
+              <path d="M52 4 L57.5 6 L56 10 L51 9 Z" fill="#0f172a"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="courier-strip">
+      <div><span class="courier-live-dot"></span><strong>DISPATCH ACTIVE</strong> · Donor Center ──▶ Volunteer Bike Courier ──▶ Verified Shelter · Live WS Telemetry</div>
+      <div>TEAM COLD CREW (Q7TNVX) · 86/86 TESTS PASSING · WINTER HACKS 2026</div>
+    </div>
+  </header>
+
+  <!-- ===================================================================
+       2. SITUATION-MATCHED REPOSITORY INDEX (FIELD DISPATCH MANIFEST)
+       =================================================================== -->
+  <nav class="dispatch-manifest" aria-label="Repository Dispatch Manifest">
+    <div class="manifest-head">
+      <div><strong>DISPATCH MANIFEST // WHAT LIVES IN THIS REPOSITORY</strong></div>
+      <div>3 API MODES · 7 DYNAMODB TABLES · 4 PORTALS · 26 TEST SUITES</div>
+    </div>
+    <div class="manifest-grid">
+      <a class="route-stop" href="#brief">
+        <span class="stop-code">01</span>
+        <span class="stop-body">
+          <span class="stop-title">The Winter Hacks Brief</span>
+          <span class="stop-meta">WeMakeDevs Blanket Run problem statement</span>
+        </span>
+      </a>
+      <a class="route-stop" href="#architecture">
+        <span class="stop-code">02</span>
+        <span class="stop-body">
+          <span class="stop-title">Mechanical Architecture</span>
+          <span class="stop-meta">Interactive Express · Amplify Gen 2 · Demo switch</span>
+        </span>
+      </a>
+      <a class="route-stop" href="#workflow">
+        <span class="stop-code">03</span>
+        <span class="stop-body">
+          <span class="stop-title">n8n Dispatch Workflow</span>
+          <span class="stop-meta">7-node live simulation + JSON payload inspector</span>
+        </span>
+      </a>
+      <a class="route-stop" href="#aws-dynamodb">
+        <span class="stop-code">04</span>
+        <span class="stop-body">
+          <span class="stop-title">AWS &amp; DynamoDB v1.5</span>
+          <span class="stop-meta">7 tables, 11 GSIs, Cognito, AppSync, λ &amp; S3</span>
+        </span>
+      </a>
+      <a class="route-stop" href="#challenges">
+        <span class="stop-code">05</span>
+        <span class="stop-body">
+          <span class="stop-title">Sprint Postmortem &amp; Gate</span>
+          <span class="stop-meta">8 real bugs fixed · 86/86 tests · Known limits</span>
+        </span>
+      </a>
+      <a class="route-stop" href="#bringup">
+        <span class="stop-code">06</span>
+        <span class="stop-body">
+          <span class="stop-title">Windows Bring-Up &amp; Amplify</span>
+          <span class="stop-meta">Exact env.js vars, Docker Local &amp; monorepo deploy</span>
+        </span>
+      </a>
+      <a class="route-stop" href="#repo-map">
+        <span class="stop-code">07</span>
+        <span class="stop-body">
+          <span class="stop-title">Repo Tree &amp; 26 Test Suites</span>
+          <span class="stop-meta">backend/, blanket-run-frontend/, docs/dynamodb/</span>
+        </span>
+      </a>
+      <a class="route-stop" href="#crew">
+        <span class="stop-code">08</span>
+        <span class="stop-body">
+          <span class="stop-title">Team Cold Crew (Q7TNVX)</span>
+          <span class="stop-meta">Event 03 Bharat Builds Tour contributors</span>
+        </span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- ===================================================================
+       STOP 01: WEMAKEDEVS × AWS PROBLEM STATEMENT & OVERVIEW
+       =================================================================== -->
+  <section class="doc-section" id="brief">
+    <div class="sec-kicker">Stop 01 · Event 03 · Bharat Builds Tour — Winter Hacks</div>
+    <h2 class="sec-title">Why FrostCourier Exists</h2>
+    <p class="lead">
+      FrostCourier is a winter-relief logistics platform connecting <strong>blanket donors</strong>, <strong>field volunteers</strong>, <strong>verified shelters/NGOs</strong>, and <strong>platform admins</strong> — built in four days (Dec 17–20, 2026) for <strong>WeMakeDevs × AWS Builder Center Winter Hacks</strong> by Team Cold Crew (<code>Q7TNVX</code>).
+    </p>
+
+    <div class="brief-box">
+      <div class="brief-label">
+        <span>WEMAKEDEVS × AWS BUILDER CENTER · OFFICIAL TRACK PROMPT: BLANKET RUN</span>
+        <span>DEC 17–20, 2026 · ONLINE ACROSS INDIA</span>
+      </div>
+      <div class="brief-quote">
+        “Help a volunteer group turn a pile of donated blankets and jackets into useful deliveries. Show what each collection point has, what nearby shelters have asked for, and which pickups volunteers have claimed. <strong>The hard part: keeping stock accurate when two volunteers claim the same bundle or a shelter's needs change mid-route.</strong>”
+      </div>
+    </div>
+
+    <div class="three-col">
+      <div class="fact-card">
+        <h4>01 · Document-Gated Onboarding</h4>
+        <p>Anyone can type “NGO” into a form. Shelters and volunteers upload verification PDFs/PNGs at signup (<code>documentStorage.js</code> / S3 <code>proofs/{identityId}/*</code>) and stay restricted until an Admin inspects them in <code>ProofViewer.tsx</code> and approves the account.</p>
+      </div>
+      <div class="fact-card">
+        <h4>02 · Atomic Claims &amp; Halfway Lock</h4>
+        <p>To prevent double-claimed bundles and drifting blanket counts, pickups, volunteer stock, and shelter receipts flow through one server-side lifecycle (<code>deliveryManagement.service.js</code>) backed by DynamoDB, with cancellation and quantity edits locked once a run crosses the halfway stage.</p>
+      </div>
+      <div class="fact-card">
+        <h4>03 · Live Route &amp; WebSocket Telemetry</h4>
+        <p>Once a volunteer picks up blankets on their bike, <code>routeService.js</code> (OpenRouteService + fallback) and <code>liveTrackingWs.js</code> stream real-time coordinates to <code>DeliveryTrackingSheet.tsx</code> and Leaflet <code>Map.tsx</code> until the shelter confirms handover.</p>
+      </div>
+    </div>
+
+    <p class="lead" style="margin-top:16px; margin-bottom:0; font-size:13.5px;">
+      <strong>A note on folder names:</strong> The product is <strong>FrostCourier</strong>. The frontend lives under <code>blanket-run-frontend/frontend/</code> because it started directly from the Winter Hacks Blanket Run brief. We kept the exact directory path intact so every script and Amplify monorepo path matches what actually runs.
+    </p>
+  </section>
+
+  <!-- ===================================================================
+       STOP 02: WORKING ANIMATED MECHANICAL ARCHITECTURE MODEL
+       =================================================================== -->
+  <section class="doc-section" id="architecture">
+    <div class="sec-kicker">Stop 02 · Interactive System Schematic</div>
+    <h2 class="sec-title">Working Mechanical Architecture</h2>
+    <p class="lead">
+      One React 18 / TypeScript UI talks to a single typed contract (<code>src/api/types.ts</code>). Flip the mechanical selector switch below to watch live traffic re-route between <strong>Express 5 + DynamoDB</strong>, <strong>AWS Amplify Gen 2</strong>, and <strong>Browser Demo Mode</strong>.
+    </p>
+
+    <div class="mech-toolbar">
+      <div class="mode-switches">
+        <button id="btn-express" class="mode-btn active-express" onclick="setArchMode('express')">MODE B · EXPRESS 5 + DYNAMODB</button>
+        <button id="btn-live" class="mode-btn" onclick="setArchMode('live')">MODE C · AWS AMPLIFY GEN 2</button>
+        <button id="btn-demo" class="mode-btn" onclick="setArchMode('demo')">MODE A · BROWSER DEMO</button>
+      </div>
+      <span style="font-family:var(--mono); font-size:11px; color:var(--text-muted);">CLICK ANY MODE TO ENGAGE CONDUIT</span>
+    </div>
+
+    <div class="mech-canvas-wrap">
+      <svg id="mech-svg" viewBox="0 0 1200 500" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="mGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1b212c" stroke-width="0.7"/>
+          </pattern>
+          <linearGradient id="pSteel" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#1a202a"/>
+            <stop offset="100%" stop-color="#13171f"/>
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="500" fill="#0e1117"/>
+        <rect width="1200" height="500" fill="url(#mGrid)"/>
+
+        <!-- LAYER 1: REACT PORTALS -->
+        <g transform="translate(36, 24)">
+          <rect width="1128" height="82" rx="8" fill="url(#pSteel)" stroke="#2e3849" stroke-width="1.2"/>
+          <circle cx="10" cy="10" r="2" fill="#475569"/><circle cx="1118" cy="10" r="2" fill="#475569"/>
+          <circle cx="10" cy="72" r="2" fill="#475569"/><circle cx="1118" cy="72" r="2" fill="#475569"/>
+          <text x="22" y="24" fill="#38bdf8" font-family="Consolas, Menlo, monospace" font-size="11.5" font-weight="700">CLIENT PORTALS  ·  blanket-run-frontend/frontend/src/  (React 18.3 · Vite 5.4 · TypeScript 5.9 · Leaflet)</text>
+          <rect x="22" y="36" width="200" height="32" rx="5" fill="#10141c" stroke="#2d3748"/>
+          <text x="122" y="56" text-anchor="middle" fill="#e2e8f0" font-family="Consolas, Menlo, monospace" font-size="11.5">Donor · MyDonations · Map</text>
+          <rect x="236" y="36" width="215" height="32" rx="5" fill="#10141c" stroke="#2d3748"/>
+          <text x="343" y="56" text-anchor="middle" fill="#e2e8f0" font-family="Consolas, Menlo, monospace" font-size="11.5">Volunteer · Pickups · Stock</text>
+          <rect x="465" y="36" width="205" height="32" rx="5" fill="#10141c" stroke="#2d3748"/>
+          <text x="567" y="56" text-anchor="middle" fill="#e2e8f0" font-family="Consolas, Menlo, monospace" font-size="11.5">Shelter · Needs · Incoming</text>
+          <rect x="684" y="36" width="205" height="32" rx="5" fill="#10141c" stroke="#2d3748"/>
+          <text x="786" y="56" text-anchor="middle" fill="#e2e8f0" font-family="Consolas, Menlo, monospace" font-size="11.5">Admin · Approvals · Proofs</text>
+          <rect x="903" y="36" width="203" height="32" rx="5" fill="#10141c" stroke="#14b8a6" stroke-opacity="0.6"/>
+          <text x="1004" y="56" text-anchor="middle" fill="#5eead4" font-family="Consolas, Menlo, monospace" font-size="11.5">DeliveryTrackingSheet</text>
+        </g>
+
+        <!-- Main Feeder Conduit -->
+        <path id="feeder" d="M600 106 L600 142" stroke="#38bdf8" stroke-width="2.5" class="bus-flow"/>
+        <circle r="4" fill="#7dd3fc"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#feeder"/></animateMotion></circle>
+
+        <!-- LAYER 2: MECHANICAL ADAPTER COUPLER -->
+        <g transform="translate(340, 142)">
+          <rect width="520" height="58" rx="8" fill="#161c26" stroke="#38bdf8" stroke-width="1.3"/>
+          <g transform="translate(32, 29)">
+            <g class="gear-cw" stroke="#38bdf8" stroke-width="2" fill="none">
+              <circle r="11"/>
+              <line x1="-15" y1="0" x2="-11" y2="0"/><line x1="11" y1="0" x2="15" y2="0"/>
+              <line x1="0" y1="-15" x2="0" y2="-11"/><line x1="0" y1="11" x2="0" y2="15"/>
+              <line x1="-10.6" y1="-10.6" x2="-7.8" y2="-7.8"/><line x1="7.8" y1="7.8" x2="10.6" y2="10.6"/>
+              <line x1="-10.6" y1="10.6" x2="-7.8" y2="7.8"/><line x1="7.8" y1="-7.8" x2="10.6" y2="-10.6"/>
+            </g>
+            <circle r="4" fill="#38bdf8"/>
+          </g>
+          <g transform="translate(488, 29)">
+            <g class="gear-ccw" stroke="#14b8a6" stroke-width="2" fill="none">
+              <circle r="11"/>
+              <line x1="-15" y1="0" x2="-11" y2="0"/><line x1="11" y1="0" x2="15" y2="0"/>
+              <line x1="0" y1="-15" x2="0" y2="-11"/><line x1="0" y1="11" x2="0" y2="15"/>
+              <line x1="-10.6" y1="-10.6" x2="-7.8" y2="-7.8"/><line x1="7.8" y1="7.8" x2="10.6" y2="10.6"/>
+              <line x1="-10.6" y1="10.6" x2="-7.8" y2="7.8"/><line x1="7.8" y1="-7.8" x2="10.6" y2="-10.6"/>
+            </g>
+            <circle r="4" fill="#14b8a6"/>
+          </g>
+          <text x="260" y="25" text-anchor="middle" fill="#f1f5f9" font-family="Consolas, Menlo, monospace" font-size="13" font-weight="700">API ADAPTER SWITCH  (src/api/index.ts)</text>
+          <text id="mech-switch-label" x="260" y="44" text-anchor="middle" fill="#5eead4" font-family="Consolas, Menlo, monospace" font-size="11">ACTIVE CONDUIT: VITE_DEFAULT_MODE=express  →  src/api/express.ts</text>
+        </g>
+
+        <!-- BRANCH CONDUITS -->
+        <g id="path-demo" class="mech-dim">
+          <path id="cDemo" d="M430 200 L430 226 L145 226 L145 252" fill="none" stroke="#38bdf8" stroke-width="2.4" class="bus-flow"/>
+          <circle r="4.2" fill="#7dd3fc"><animateMotion dur="1.9s" repeatCount="indefinite"><mpath href="#cDemo"/></animateMotion></circle>
+        </g>
+        <g id="path-express" class="mech-lit">
+          <path id="cExp" d="M600 200 L600 252" fill="none" stroke="#14b8a6" stroke-width="2.8" class="bus-flow"/>
+          <circle r="4.5" fill="#5eead4"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#cExp"/></animateMotion></circle>
+        </g>
+        <g id="path-live" class="mech-dim">
+          <path id="cLive" d="M770 200 L770 226 L1005 226 L1005 252" fill="none" stroke="#f59e0b" stroke-width="2.5" class="bus-flow"/>
+          <circle r="4.2" fill="#fde68a"><animateMotion dur="2.0s" repeatCount="indefinite"><mpath href="#cLive"/></animateMotion></circle>
+        </g>
+
+        <!-- MODE A: BROWSER DEMO -->
+        <g id="box-demo" transform="translate(36, 252)" class="mech-dim">
+          <rect width="218" height="222" rx="8" fill="url(#pSteel)" stroke="#38bdf8" stroke-width="1.2"/>
+          <rect width="218" height="28" rx="8" fill="#132230"/>
+          <text x="14" y="18" fill="#bae6fd" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="700">MODE A · DEMO SANDBOX</text>
+          <text x="14" y="50" fill="#e2e8f0" font-family="Consolas, Menlo, monospace" font-size="11.5">src/api/demo.ts</text>
+          <text x="14" y="70" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10.5">• Zero-backend preview</text>
+          <text x="14" y="88" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10.5">• Madurai seed.ts data</text>
+          <text x="14" y="106" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10.5">• Password: blanket123</text>
+          <text x="14" y="124" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10.5">• DemoPanel.tsx reset</text>
+          <rect x="14" y="152" width="190" height="54" rx="6" fill="#0f141d" stroke="#2d3748"/>
+          <text x="109" y="175" text-anchor="middle" fill="#e2e8f0" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="700">Browser localStorage</text>
+          <text x="109" y="193" text-anchor="middle" fill="#64748b" font-family="Consolas, Menlo, monospace" font-size="10">Instant 4-Role Switcher</text>
+        </g>
+
+        <!-- MODE B: EXPRESS 5 + DYNAMODB -->
+        <g id="box-express" transform="translate(274, 252)" class="mech-lit">
+          <rect width="548" height="222" rx="8" fill="url(#pSteel)" stroke="#14b8a6" stroke-width="1.4"/>
+          <rect width="548" height="28" rx="8" fill="#10292b"/>
+          <text x="16" y="18" fill="#5eead4" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="700">MODE B · EXPRESS 5 + WEBSOCKETS + DYNAMODB  (backend/src/ · port 5000)</text>
+
+          <rect x="14" y="40" width="162" height="72" rx="6" fill="#10151d" stroke="#2c3a47"/>
+          <text x="24" y="58" fill="#38bdf8" font-family="Consolas, Menlo, monospace" font-size="10.5" font-weight="700">REST + GUARDS</text>
+          <text x="24" y="75" fill="#cbd5e1" font-family="Consolas, Menlo, monospace" font-size="10">6 Route Groups</text>
+          <text x="24" y="90" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10">JWT · RBAC · Zod v4</text>
+          <text x="24" y="104" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10">Helmet 8 · CORS</text>
+
+          <path d="M176 76 L194 76" stroke="#14b8a6" stroke-width="2" class="bus-flow"/>
+
+          <rect x="194" y="40" width="174" height="72" rx="6" fill="#10151d" stroke="#2c3a47"/>
+          <text x="204" y="58" fill="#5eead4" font-family="Consolas, Menlo, monospace" font-size="10.5" font-weight="700">DOMAIN + LIVE WS</text>
+          <text x="204" y="75" fill="#cbd5e1" font-family="Consolas, Menlo, monospace" font-size="10">deliveryManagement</text>
+          <text x="204" y="90" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10">liveTrackingWs.js</text>
+          <text x="204" y="104" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10">routeService (ORS)</text>
+
+          <path d="M368 76 L386 76" stroke="#14b8a6" stroke-width="2" class="bus-flow"/>
+
+          <rect x="386" y="40" width="148" height="72" rx="6" fill="#10151d" stroke="#2c3a47"/>
+          <text x="396" y="58" fill="#fbbf24" font-family="Consolas, Menlo, monospace" font-size="10.5" font-weight="700">DOC STORAGE</text>
+          <text x="396" y="75" fill="#cbd5e1" font-family="Consolas, Menlo, monospace" font-size="10">documentStorage.js</text>
+          <text x="396" y="90" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10">PDF / PNG Proofs</text>
+          <text x="396" y="104" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10">Local / S3 Target</text>
+
+          <path id="dbDrop" d="M274 112 L274 136" stroke="#14b8a6" stroke-width="2.2" class="bus-flow"/>
+          <circle r="3.5" fill="#5eead4"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#dbDrop"/></animateMotion></circle>
+
+          <rect x="14" y="136" width="520" height="72" rx="6" fill="#0c171c" stroke="#14b8a6" stroke-opacity="0.75"/>
+          <text x="26" y="156" fill="#5eead4" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="700">AMAZON DYNAMODB  ·  AWS SDK v3 DocumentClient  (STORAGE_BACKEND=dynamodb | memory)</text>
+          <text x="26" y="175" fill="#cbd5e1" font-family="Consolas, Menlo, monospace" font-size="10">frostcourier_users · donations · reference · shelter_requests</text>
+          <text x="26" y="193" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10">frostcourier_claims_deliveries · notifications · volunteer_settings  (PAY_PER_REQUEST · 11 GSIs)</text>
+        </g>
+
+        <!-- MODE C: AWS AMPLIFY GEN 2 -->
+        <g id="box-live" transform="translate(842, 252)" class="mech-dim">
+          <rect width="322" height="222" rx="8" fill="url(#pSteel)" stroke="#f59e0b" stroke-width="1.3"/>
+          <rect width="322" height="28" rx="8" fill="#2a1f10"/>
+          <text x="14" y="18" fill="#fde68a" font-family="Consolas, Menlo, monospace" font-size="11" font-weight="700">MODE C · AWS AMPLIFY GEN 2 (live.ts)</text>
+
+          <rect x="14" y="40" width="294" height="37" rx="5" fill="#12161e" stroke="#3b3022"/>
+          <text x="24" y="56" fill="#fbbf24" font-family="Consolas, Menlo, monospace" font-size="10.5" font-weight="700">Cognito + post-confirmation λ</text>
+          <text x="24" y="70" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="9.8">4 RBAC groups · Auto UserProfile (PENDING)</text>
+
+          <rect x="14" y="85" width="294" height="37" rx="5" fill="#12161e" stroke="#3b3022"/>
+          <text x="24" y="101" fill="#fbbf24" font-family="Consolas, Menlo, monospace" font-size="10.5" font-weight="700">AppSync Data API + Subscriptions</text>
+          <text x="24" y="115" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="9.8">7 Models · onCreate / onUpdate / observeQuery</text>
+
+          <rect x="14" y="130" width="294" height="34" rx="5" fill="#12161e" stroke="#3b3022"/>
+          <text x="24" y="151" fill="#e2e8f0" font-family="Consolas, Menlo, monospace" font-size="10.5">AWS Lambda · impact-summary/handler.ts</text>
+
+          <rect x="14" y="172" width="294" height="36" rx="5" fill="#12161e" stroke="#3b3022"/>
+          <text x="24" y="188" fill="#fbbf24" font-family="Consolas, Menlo, monospace" font-size="10.5" font-weight="700">Amazon S3 (Amplify Storage)</text>
+          <text x="24" y="202" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="9.8">proofs/{identityId}/* · Short-lived Signed URLs</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="mech-inspector" id="mech-inspector">
+      <div><strong>TELEMETRY BUS:</strong> Express 5 ESM (<code>src/server.js</code>) + JWT/RBAC + <code>liveTrackingWs.js</code> + AWS SDK v3 DynamoDB (7 tables, 11 GSIs).</div>
+      <div><code>VITE_DEFAULT_MODE=express</code> · <code>PORT=5000</code></div>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       STOP 03: ADVANCED INTERACTIVE N8N-STYLE END-TO-END WORKFLOW
+       =================================================================== -->
+  <section class="doc-section" id="workflow">
+    <div class="sec-kicker">Stop 03 · Interactive n8n-Style Execution Graph</div>
+    <h2 class="sec-title">End-to-End Blanket Run Workflow</h2>
+    <p class="lead">
+      Click <strong>▶ Simulate Blanket Run</strong> to watch a real winter donation execute node-by-node through FrostCourier's approval gate, atomic DynamoDB claim lock, live WebSocket bike dispatch, and shelter confirmation — or click any node to inspect its payload and source file.
+    </p>
+
+    <div class="n8n-toolbar">
+      <div class="n8n-actions">
+        <button class="btn-run" id="btn-sim" onclick="runWorkflowSim()">▶ Simulate Blanket Run</button>
+        <button class="btn-ghost" onclick="selectNode(1)">Reset to Node 01</button>
+      </div>
+      <span id="sim-status" style="font-family:var(--mono); font-size:11.5px; color:#86efac;">READY · CLICK ANY NODE OR RUN SIMULATION</span>
+    </div>
+
+    <div class="n8n-stage">
+      <svg viewBox="0 0 1200 415" xmlns="http://www.w3.org/2000/svg">
+        <!-- Bezier Execution Noodles -->
+        <path id="nw12" d="M236 96 C268 96, 268 96, 300 96" fill="none" stroke="#38bdf8" stroke-width="2.4" class="wire-active"/>
+        <path id="nw23" d="M510 82 C550 82, 550 96, 594 96" fill="none" stroke="#4ade80" stroke-width="2.4" class="wire-active"/>
+        <path id="nw2rej" d="M510 112 C545 112, 540 190, 594 190" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 5" opacity="0.75"/>
+        <path id="nw34" d="M804 96 C840 96, 840 96, 886 96" fill="none" stroke="#14b8a6" stroke-width="2.4" class="wire-active"/>
+        <path id="nw45" d="M1096 96 C1148 96, 1148 225, 620 225 C100 225, 12 225, 12 302 C12 322, 22 322, 42 322" fill="none" stroke="#f59e0b" stroke-width="2.2" class="wire-active" opacity="0.88"/>
+        <path id="nw56" d="M352 322 C390 322, 390 322, 434 322" fill="none" stroke="#f59e0b" stroke-width="2.4" class="wire-active"/>
+        <path id="nw67" d="M744 322 C782 322, 782 322, 826 322" fill="none" stroke="#4ade80" stroke-width="2.4" class="wire-active"/>
+
+        <!-- Traveling Signal Beads -->
+        <circle r="4" fill="#7dd3fc"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#nw12"/></animateMotion></circle>
+        <circle r="4" fill="#4ade80"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#nw23"/></animateMotion></circle>
+        <circle r="4" fill="#5eead4"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#nw34"/></animateMotion></circle>
+        <circle r="4" fill="#fbbf24"><animateMotion dur="3.6s" repeatCount="indefinite"><mpath href="#nw45"/></animateMotion></circle>
+        <circle r="4" fill="#fbbf24"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#nw56"/></animateMotion></circle>
+        <circle r="4" fill="#4ade80"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#nw67"/></animateMotion></circle>
+
+        <!-- NODE 01 -->
+        <g id="node-1" class="n8n-node n8n-node-active" transform="translate(36, 40)" onclick="selectNode(1)">
+          <rect class="node-frame" width="200" height="112" rx="10" fill="#171c26" stroke="#38bdf8" stroke-width="1.4"/>
+          <rect width="6" height="112" rx="3" fill="#38bdf8"/>
+          <rect x="18" y="14" width="26" height="26" rx="6" fill="#0c2638" stroke="#38bdf8" stroke-opacity="0.6"/>
+          <text x="31" y="31" text-anchor="middle" fill="#7dd3fc" font-family="Consolas, Menlo, monospace" font-size="12" font-weight="700">01</text>
+          <text x="54" y="25" fill="#f1f5f9" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">Role Signup</text>
+          <text x="54" y="40" fill="#7dd3fc" font-family="Consolas, Menlo, monospace" font-size="10">Auth.tsx · /register</text>
+          <line x1="16" y1="52" x2="188" y2="52" stroke="#252d3c"/>
+          <text x="18" y="70" fill="#cbd5e1" font-family="Consolas, Menlo, monospace" font-size="10">• Donor / Vol / Shelter</text>
+          <text x="18" y="86" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10">• Proof PDF/PNG upload</text>
+          <rect x="18" y="94" width="84" height="14" rx="3" fill="#0d2a24"/>
+          <text x="60" y="104" text-anchor="middle" fill="#4ade80" font-family="Consolas, Menlo, monospace" font-size="9">ZOD VALIDATED</text>
+          <circle cx="200" cy="56" r="5.5" fill="#0f1217" stroke="#38bdf8" stroke-width="2.2"/>
+        </g>
+
+        <!-- NODE 02 -->
+        <g id="node-2" class="n8n-node" transform="translate(300, 40)" onclick="selectNode(2)">
+          <rect class="node-frame" width="210" height="112" rx="10" fill="#171c26" stroke="#c084fc" stroke-width="1.4"/>
+          <rect width="6" height="112" rx="3" fill="#c084fc"/>
+          <rect x="18" y="14" width="26" height="26" rx="6" fill="#271738" stroke="#c084fc" stroke-opacity="0.6"/>
+          <text x="31" y="31" text-anchor="middle" fill="#e9d5ff" font-family="Consolas, Menlo, monospace" font-size="12" font-weight="700">02</text>
+          <text x="54" y="25" fill="#f1f5f9" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">Admin Gate (IF)</text>
+          <text x="54" y="40" fill="#d8b4fe" font-family="Consolas, Menlo, monospace" font-size="10">UsersApprovals.tsx</text>
+          <line x1="16" y1="52" x2="196" y2="52" stroke="#252d3c"/>
+          <text x="18" y="70" fill="#cbd5e1" font-family="Consolas, Menlo, monospace" font-size="10">• ProofViewer.tsx check</text>
+          <text x="18" y="86" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10">• role.middleware guard</text>
+          <text x="196" y="45" text-anchor="end" fill="#4ade80" font-family="Consolas, Menlo, monospace" font-size="9" font-weight="700">PASS</text>
+          <text x="196" y="76" text-anchor="end" fill="#f87171" font-family="Consolas, Menlo, monospace" font-size="9" font-weight="700">DENY</text>
+          <circle cx="0" cy="56" r="5.5" fill="#0f1217" stroke="#c084fc" stroke-width="2.2"/>
+          <circle cx="210" cy="42" r="5.5" fill="#0f1217" stroke="#4ade80" stroke-width="2.2"/>
+          <circle cx="210" cy="72" r="5.5" fill="#0f1217" stroke="#ef4444" stroke-width="2.2"/>
+        </g>
+
+        <!-- REJECTED BRANCH -->
+        <g transform="translate(594, 168)" class="n8n-node" onclick="selectNode(8)">
+          <rect class="node-frame" width="210" height="44" rx="8" fill="#1f1417" stroke="#ef4444" stroke-opacity="0.65"/>
+          <circle cx="0" cy="22" r="4.5" fill="#0f1217" stroke="#ef4444" stroke-width="2"/>
+          <text x="16" y="19" fill="#fca5a5" font-family="Consolas, Menlo, monospace" font-size="10.5" font-weight="700">REJECTED / BLOCKED</text>
+          <text x="16" y="34" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="9.5">Signed out · Audit logged</text>
+        </g>
+
+        <!-- NODE 03 -->
+        <g id="node-3" class="n8n-node" transform="translate(594, 40)" onclick="selectNode(3)">
+          <rect class="node-frame" width="210" height="112" rx="10" fill="#171c26" stroke="#14b8a6" stroke-width="1.4"/>
+          <rect width="6" height="112" rx="3" fill="#14b8a6"/>
+          <rect x="18" y="14" width="26" height="26" rx="6" fill="#0d2926" stroke="#14b8a6" stroke-opacity="0.6"/>
+          <text x="31" y="31" text-anchor="middle" fill="#5eead4" font-family="Consolas, Menlo, monospace" font-size="12" font-weight="700">03</text>
+          <text x="54" y="25" fill="#f1f5f9" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">Need &amp; Match</text>
+          <text x="54" y="40" fill="#5eead4" font-family="Consolas, Menlo, monospace" font-size="10">MyDonations · FindNgo</text>
+          <line x1="16" y1="52" x2="196" y2="52" stroke="#252d3c"/>
+          <text x="18" y="70" fill="#cbd5e1" font-family="Consolas, Menlo, monospace" font-size="10">• Shelter posts need</text>
+          <text x="18" y="86" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10">• Leaflet pin + qty match</text>
+          <rect x="18" y="94" width="112" height="14" rx="3" fill="#0d2926"/>
+          <text x="74" y="104" text-anchor="middle" fill="#5eead4" font-family="Consolas, Menlo, monospace" font-size="9">GSI_CategoryStatus</text>
+          <circle cx="0" cy="56" r="5.5" fill="#0f1217" stroke="#4ade80" stroke-width="2.2"/>
+          <circle cx="210" cy="56" r="5.5" fill="#0f1217" stroke="#14b8a6" stroke-width="2.2"/>
+        </g>
+
+        <!-- NODE 04 -->
+        <g id="node-4" class="n8n-node" transform="translate(886, 40)" onclick="selectNode(4)">
+          <rect class="node-frame" width="210" height="112" rx="10" fill="#171c26" stroke="#f59e0b" stroke-width="1.4"/>
+          <rect width="6" height="112" rx="3" fill="#f59e0b"/>
+          <rect x="18" y="14" width="26" height="26" rx="6" fill="#2c200e" stroke="#f59e0b" stroke-opacity="0.6"/>
+          <text x="31" y="31" text-anchor="middle" fill="#fde68a" font-family="Consolas, Menlo, monospace" font-size="12" font-weight="700">04</text>
+          <text x="54" y="25" fill="#f1f5f9" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">Atomic Claim</text>
+          <text x="54" y="40" fill="#fde68a" font-family="Consolas, Menlo, monospace" font-size="10">deliveryManagement</text>
+          <line x1="16" y1="52" x2="196" y2="52" stroke="#252d3c"/>
+          <text x="18" y="70" fill="#cbd5e1" font-family="Consolas, Menlo, monospace" font-size="10">• Prevents double-claim</text>
+          <text x="18" y="86" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10">• Halfway edit/cancel lock</text>
+          <rect x="18" y="94" width="128" height="14" rx="3" fill="#2c200e"/>
+          <text x="82" y="104" text-anchor="middle" fill="#fbbf24" font-family="Consolas, Menlo, monospace" font-size="9">claims_deliveries LOCK</text>
+          <circle cx="0" cy="56" r="5.5" fill="#0f1217" stroke="#14b8a6" stroke-width="2.2"/>
+          <circle cx="210" cy="56" r="5.5" fill="#0f1217" stroke="#f59e0b" stroke-width="2.2"/>
+        </g>
+
+        <!-- NODE 05 -->
+        <g id="node-5" class="n8n-node" transform="translate(42, 261)" onclick="selectNode(5)">
+          <rect class="node-frame" width="310" height="122" rx="10" fill="#171c26" stroke="#f59e0b" stroke-width="1.4"/>
+          <rect width="6" height="122" rx="3" fill="#f59e0b"/>
+          <rect x="18" y="14" width="26" height="26" rx="6" fill="#2c200e" stroke="#f59e0b" stroke-opacity="0.6"/>
+          <text x="31" y="31" text-anchor="middle" fill="#fde68a" font-family="Consolas, Menlo, monospace" font-size="12" font-weight="700">05</text>
+          <text x="54" y="25" fill="#f1f5f9" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">Bike Dispatch &amp; Live WS GPS</text>
+          <text x="54" y="40" fill="#fde68a" font-family="Consolas, Menlo, monospace" font-size="10">liveTrackingWs.js · routeService.js</text>
+          <line x1="16" y1="54" x2="294" y2="54" stroke="#252d3c"/>
+          <text x="18" y="74" fill="#cbd5e1" font-family="Consolas, Menlo, monospace" font-size="10.5">• OpenRouteService path + fallback ETA</text>
+          <text x="18" y="92" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10.5">• DeliveryTrackingSheet live coordinates</text>
+          <rect x="18" y="102" width="144" height="14" rx="3" fill="#2c200e"/>
+          <text x="90" y="112" text-anchor="middle" fill="#fbbf24" font-family="Consolas, Menlo, monospace" font-size="9">STATUS: ON THE WAY (WS)</text>
+          <circle cx="0" cy="61" r="5.5" fill="#0f1217" stroke="#f59e0b" stroke-width="2.2"/>
+          <circle cx="310" cy="61" r="5.5" fill="#0f1217" stroke="#f59e0b" stroke-width="2.2"/>
+        </g>
+
+        <!-- NODE 06 -->
+        <g id="node-6" class="n8n-node" transform="translate(434, 261)" onclick="selectNode(6)">
+          <rect class="node-frame" width="310" height="122" rx="10" fill="#171c26" stroke="#4ade80" stroke-width="1.4"/>
+          <rect width="6" height="122" rx="3" fill="#4ade80"/>
+          <rect x="18" y="14" width="26" height="26" rx="6" fill="#0f2b1c" stroke="#4ade80" stroke-opacity="0.6"/>
+          <text x="31" y="31" text-anchor="middle" fill="#86efac" font-family="Consolas, Menlo, monospace" font-size="12" font-weight="700">06</text>
+          <text x="54" y="25" fill="#f1f5f9" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">Shelter Handoff &amp; Stock Sync</text>
+          <text x="54" y="40" fill="#86efac" font-family="Consolas, Menlo, monospace" font-size="10">Incoming.tsx · VolunteerStock.tsx</text>
+          <line x1="16" y1="54" x2="294" y2="54" stroke="#252d3c"/>
+          <text x="18" y="74" fill="#cbd5e1" font-family="Consolas, Menlo, monospace" font-size="10.5">• Shelter confirms physical blanket count</text>
+          <text x="18" y="92" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10.5">• Increments fulfilled need + stock sync</text>
+          <rect x="18" y="102" width="144" height="14" rx="3" fill="#0f2b1c"/>
+          <text x="90" y="112" text-anchor="middle" fill="#4ade80" font-family="Consolas, Menlo, monospace" font-size="9">STATUS: HANDED OVER ✓</text>
+          <circle cx="0" cy="61" r="5.5" fill="#0f1217" stroke="#f59e0b" stroke-width="2.2"/>
+          <circle cx="310" cy="61" r="5.5" fill="#0f1217" stroke="#4ade80" stroke-width="2.2"/>
+        </g>
+
+        <!-- NODE 07 -->
+        <g id="node-7" class="n8n-node" transform="translate(826, 261)" onclick="selectNode(7)">
+          <rect class="node-frame" width="332" height="122" rx="10" fill="#171c26" stroke="#38bdf8" stroke-width="1.4"/>
+          <rect width="6" height="122" rx="3" fill="#38bdf8"/>
+          <rect x="18" y="14" width="26" height="26" rx="6" fill="#0c2638" stroke="#38bdf8" stroke-opacity="0.6"/>
+          <text x="31" y="31" text-anchor="middle" fill="#7dd3fc" font-family="Consolas, Menlo, monospace" font-size="12" font-weight="700">07</text>
+          <text x="54" y="25" fill="#f1f5f9" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">Donor Notify &amp; Impact Rollup</text>
+          <text x="54" y="40" fill="#7dd3fc" font-family="Consolas, Menlo, monospace" font-size="10">DonorNotificationsBell · impact-summary λ</text>
+          <line x1="16" y1="54" x2="316" y2="54" stroke="#252d3c"/>
+          <text x="18" y="74" fill="#cbd5e1" font-family="Consolas, Menlo, monospace" font-size="10.5">• Deduplicated notification persisted</text>
+          <text x="18" y="92" fill="#94a3b8" font-family="Consolas, Menlo, monospace" font-size="10.5">• Read-status retained across restarts</text>
+          <rect x="18" y="102" width="156" height="14" rx="3" fill="#0c2638"/>
+          <text x="96" y="112" text-anchor="middle" fill="#7dd3fc" font-family="Consolas, Menlo, monospace" font-size="9">frostcourier_notifications</text>
+          <circle cx="0" cy="61" r="5.5" fill="#0f1217" stroke="#4ade80" stroke-width="2.2"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Live n8n Node Execution Drawer -->
+    <div class="n8n-drawer">
+      <div class="drawer-meta">
+        <h4 id="drawer-title">NODE 01 · Role Signup &amp; Verification Proof Intake</h4>
+        <p id="drawer-desc">Registers Donors, Volunteers, and Shelters through strict Zod v4 phone-number and duplicate-account validation. Volunteers and Shelters attach verification PDFs/PNGs saved via documentStorage.js (or S3 proofs/{identityId}/* in Amplify live mode).</p>
+        <div class="drawer-tags" id="drawer-tags">
+          <span class="tag-pill">Auth.tsx</span>
+          <span class="tag-pill">auth.validator.js</span>
+          <span class="tag-pill">documentStorage.js</span>
+          <span class="tag-pill">frostcourier_users</span>
+        </div>
+      </div>
+      <div class="drawer-json" id="drawer-json">{
+  "endpoint": "POST /api/auth/register/shelter",
+  "role": "SHELTER",
+  "approvalStatus": "PENDING",
+  "verificationDoc": "verification-docs/pending-shelter-hope/proof.pdf",
+  "validation": "Zod v4 · Phone + Duplicate Email Checked ✓"
+}</div>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       STOP 04: AWS SERVICES & DYNAMODB FROZEN SCHEMA v1.5
+       =================================================================== -->
+  <section class="doc-section" id="aws-dynamodb">
+    <div class="sec-kicker">Stop 04 · Built on AWS</div>
+    <h2 class="sec-title">AWS Integrations &amp; DynamoDB Schema (Frozen v1.5)</h2>
+    <p class="lead">
+      Every AWS service below maps directly to real code in this repository — no slideware.
+    </p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>AWS Service</th><th>Exact Repository Path</th><th>Role in FrostCourier</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>AWS Amplify Hosting</strong></td><td><code>blanket-run-frontend/frontend/amplify.yml</code></td><td>Monorepo CI/CD running <code>npx ampx pipeline-deploy</code> and Vite build into <code>dist/</code>.</td></tr>
+          <tr><td><strong>AWS Amplify Gen 2</strong></td><td><code>blanket-run-frontend/frontend/amplify/backend.ts</code></td><td>TypeScript IaC wiring Cognito Auth, AppSync Data, and S3 Storage.</td></tr>
+          <tr><td><strong>Amazon DynamoDB</strong></td><td><code>backend/src/config/dynamodb.js</code> · <code>repositories/dynamodb/*.js</code></td><td>7-table <code>PAY_PER_REQUEST</code> schema (Frozen v1.5) using AWS SDK v3 <code>DynamoDBDocumentClient</code>.</td></tr>
+          <tr><td><strong>Amazon Cognito + λ</strong></td><td><code>amplify/auth/resource.ts</code> · <code>post-confirmation/handler.ts</code></td><td>Email + password auth, 4 RBAC groups, post-confirmation Lambda auto-creating <code>UserProfile</code>.</td></tr>
+          <tr><td><strong>AWS Lambda</strong></td><td><code>amplify/functions/impact-summary/handler.ts</code></td><td>Serverless function computing public homepage impact counters.</td></tr>
+          <tr><td><strong>Amazon S3</strong></td><td><code>amplify/storage/resource.ts</code></td><td>Private bucket storing verification uploads under <code>proofs/{identityId}/*</code> with signed Admin URLs.</td></tr>
+          <tr><td><strong>AWS AppSync</strong></td><td><code>amplify/data/resource.ts</code></td><td>7 GraphQL models + real-time subscriptions (<code>onCreate</code>, <code>onUpdate</code>, <code>observeQuery</code>) backing <code>live.ts</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="sub-title">7 DynamoDB Tables (All PK/SK Strings · PAY_PER_REQUEST · Projection: ALL)</h3>
+    <p class="lead" style="font-size:13.5px;">Full key &amp; access-pattern spec lives in <code>docs/dynamodb/final-schema.md</code>.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Table Name</th><th>Global Secondary Indexes (GSIs)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>frostcourier_users</code></td><td><code>GSI_RoleCreated</code>, <code>GSI_ApprovalCreated</code></td></tr>
+          <tr><td><code>frostcourier_donations</code></td><td><code>GSI_DonorCreated</code>, <code>GSI_StatusCategory</code></td></tr>
+          <tr><td><code>frostcourier_reference</code></td><td><code>GSI_CategoryStatus</code></td></tr>
+          <tr><td><code>frostcourier_shelter_requests</code></td><td><code>GSI_ShelterCreated</code>, <code>GSI_StatusPriority</code></td></tr>
+          <tr><td><code>frostcourier_claims_deliveries</code></td><td><code>GSI_ShelterCreated</code>, <code>GSI_VolunteerStatus</code> (sparse), <code>GSI_StatusCreated</code>, <code>GSI_DonationId</code></td></tr>
+          <tr><td><code>frostcourier_notifications</code></td><td><code>GSI_NotificationId</code> (sparse)</td></tr>
+          <tr><td><code>frostcourier_volunteer_settings</code></td><td>None (direct PK/SK lookup)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       STOP 05: SPRINT POSTMORTEM (8 BUGS FIXED) + STAGE STATUS + LIMITS
+       =================================================================== -->
+  <section class="doc-section" id="challenges">
+    <div class="sec-kicker">Stop 05 · Engineering Reality</div>
+    <h2 class="sec-title">Key Challenges Resolved, Test Gate &amp; Known Limitations</h2>
+    <p class="lead">
+      <strong>Verification Gate:</strong> <span class="status-ok">86/86 BACKEND TESTS PASSING</span> across 26 test suites, plus clean TypeScript type-checking (<code>tsc -b</code>) and Vite production builds.
+    </p>
+
+    <div class="bug-grid">
+      <div class="bug-card">
+        <div class="bug-num">RESOLVED #01 · AUTHORIZATION</div>
+        <h4>Role-Based Access Leaks Across Portals</h4>
+        <p>Tightened route-level guards across <code>auth.middleware.js</code> and <code>role.middleware.js</code> so Donor, Volunteer, Shelter, and Admin endpoints enforce strict server-side isolation.</p>
+      </div>
+      <div class="bug-card">
+        <div class="bug-num">RESOLVED #02 · VALIDATION</div>
+        <h4>Registration Phone &amp; Duplicate-Account Guards</h4>
+        <p>Hardened <code>auth.validator.js</code> with strict phone-number validation and duplicate-account rejection across all role signup endpoints.</p>
+      </div>
+      <div class="bug-card">
+        <div class="bug-num">RESOLVED #03 · CONTRACT ALIGNMENT</div>
+        <h4>Frontend–Backend Endpoint &amp; Response Mismatches</h4>
+        <p>Aligned <code>src/api/express.ts</code> against Express controllers and <code>apiResponse.js</code> envelopes across all 37 frontend <code>Api</code> contract methods.</p>
+      </div>
+      <div class="bug-card">
+        <div class="bug-num">RESOLVED #04 · NOTIFICATIONS</div>
+        <h4>Deduplicated Events &amp; Persistent Read Status</h4>
+        <p>Implemented deduplicated notification generation, duplicate-event prevention, and persistent read-status tracking across <code>DonorNotificationsBell.tsx</code> and <code>frostcourier_notifications</code>.</p>
+      </div>
+      <div class="bug-card">
+        <div class="bug-num">RESOLVED #05 · STOCK INTEGRITY</div>
+        <h4>Order Cancellation &amp; Halfway-Stage Restrictions</h4>
+        <p>Locked down order cancellation and quantity edits in <code>deliveryManagement.service.js</code> and <code>donor.service.js</code> once a delivery crosses the halfway stage.</p>
+      </div>
+      <div class="bug-card">
+        <div class="bug-num">RESOLVED #06 · STABILITY</div>
+        <h4>Frontend Runtime Crashes &amp; Local Connectivity</h4>
+        <p>Eliminated unhandled UI edge-state crashes and stabilized local frontend-to-backend HTTP/WS connectivity and CORS handling.</p>
+      </div>
+      <div class="bug-card">
+        <div class="bug-num">RESOLVED #07 · PERSISTENCE</div>
+        <h4>Database State Retention Across Restarts</h4>
+        <p>Verified end-to-end DynamoDB state retention across full backend process restarts via <code>dynamodbLocalRuntime.test.js</code>.</p>
+      </div>
+      <div class="bug-card">
+        <div class="bug-num">RESOLVED #08 · BUILD &amp; QA</div>
+        <h4>86/86 Tests + Typecheck + Production Build</h4>
+        <p>Brought all 26 backend test suites (86/86 assertions) and the frontend <code>tsc -b &amp;&amp; vite build</code> pipeline to green.</p>
+      </div>
+    </div>
+
+    <h3 class="sub-title">Known Limitations (DynamoDB Mode, Frozen v1.5 — Documented Honestly)</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Boundary</th><th>Current Behavior</th><th>Reason</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET /api/admin/dashboard</code></td><td>Returns <code>501</code></td><td>No global GSI on <code>frostcourier_donations</code> across <code>MATCHING_ACTIVITY</code>/<code>PICKUP</code> items (no silent table scan).</td></tr>
+          <tr><td><code>GET /api/donor/shelters</code></td><td>Requires <code>?category=</code></td><td>With <code>?category=</code> it queries <code>GSI_CategoryStatus</code> directly without scanning.</td></tr>
+          <tr><td><code>GET /api/admin/audit-logs</code></td><td>Requires <code>targetUserId</code></td><td>Prevents unindexed global scans across audit logs.</td></tr>
+          <tr><td><code>documentStorage.js</code> &amp; <code>liveTrackingWs.js</code></td><td>Local disk / single-process</td><td>Document metadata is in DynamoDB while binaries stay local until S3 cutover; WS rooms are per-process.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       STOP 06: EXACT WINDOWS BRING-UP, ENV VARS & AWS AMPLIFY DEPLOY
+       =================================================================== -->
+  <section class="doc-section" id="bringup">
+    <div class="sec-kicker">Stop 06 · Local Ops &amp; Cloud Deployment</div>
+    <h2 class="sec-title">Run Locally on Windows &amp; Deploy with AWS Amplify</h2>
+    <p class="lead">
+      Requires <strong>Node.js 18+</strong> (and Docker if running DynamoDB Local). Every variable below is verified directly against <code>backend/src/config/env.js</code> and <code>blanket-run-frontend/frontend/.env.example</code>.
+    </p>
+
+    <h3 class="sub-title">1. Backend Environment (<code>backend/.env</code>)</h3>
+    <div class="code-card">
+      <div class="code-bar"><span>backend/.env (verified from backend/src/config/env.js)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre class="cmd-block">NODE_ENV=development
+PORT=5000
+CORS_ORIGIN=http://localhost:5173
+JWT_SECRET=replace-with-a-strong-local-secret
+JWT_EXPIRES_IN=1d
+STORAGE_BACKEND=memory            # "memory" (default) or "dynamodb"
+AWS_REGION=ap-southeast-2
+DYNAMODB_TABLE_PREFIX=frostcourier_
+DYNAMODB_ENDPOINT=                # set http://127.0.0.1:8000 for DynamoDB Local
+OPENROUTESERVICE_API_KEY=         # optional (fallback routing used if unset)</pre>
+    </div>
+
+    <h3 class="sub-title">2. Start Backend &amp; Run 86/86 Tests (Windows PowerShell)</h3>
+    <div class="code-card">
+      <div class="code-bar"><span>Windows PowerShell — Memory Mode (Default)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre class="cmd-block">cd backend
+npm install
+npm test        # runs all 86 tests across 26 suites
+npm run dev     # starts Express 5 + WebSocket server on http://localhost:5000</pre>
+    </div>
+
+    <div class="code-card">
+      <div class="code-bar"><span>Windows PowerShell — DynamoDB Local Mode (Docker)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre class="cmd-block">docker run -d --name frostcourier-dynamodb-local -p 8000:8000 amazon/dynamodb-local
+
+$env:STORAGE_BACKEND = "dynamodb"
+$env:DYNAMODB_ENDPOINT = "http://127.0.0.1:8000"
+$env:AWS_REGION = "ap-southeast-2"
+$env:AWS_ACCESS_KEY_ID = "local"
+$env:AWS_SECRET_ACCESS_KEY = "local"
+
+node src/repositories/dynamodb/seedReference.js
+npm run dev</pre>
+    </div>
+
+    <h3 class="sub-title">3. Start Frontend (React 18 + Vite)</h3>
+    <div class="code-card">
+      <div class="code-bar"><span>Windows PowerShell — blanket-run-frontend/frontend/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre class="cmd-block">cd blanket-run-frontend/frontend
+npm install
+Copy-Item .env.example .env.local   # VITE_DEFAULT_MODE=express · VITE_API_BASE_URL=http://localhost:5000/api
+npm run dev                         # opens http://localhost:5173
+npm run build                       # verifies tsc -b + Vite production bundle</pre>
+    </div>
+
+    <h3 class="sub-title">4. Deploy with AWS Amplify Hosting (Monorepo Setup)</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Step</th><th>Action in AWS Amplify Console</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1</strong></td><td>Push clean repo to GitHub (keep <code>.env</code> files and local <code>backend/.data/</code> uploads git-ignored).</td></tr>
+          <tr><td><strong>2</strong></td><td>Open <strong>AWS Amplify Console</strong> → <strong>Create new app</strong> → Connect GitHub repository &amp; <code>main</code> branch.</td></tr>
+          <tr><td><strong>3</strong></td><td>Enable <strong>My app is a monorepo</strong> and set root directory to <code>blanket-run-frontend/frontend</code>.</td></tr>
+          <tr><td><strong>4</strong></td><td>Amplify detects <code>amplify.yml</code> (<code>npx ampx pipeline-deploy</code> + <code>npm run build</code> → <code>dist</code>).</td></tr>
+          <tr><td><strong>5</strong></td><td>Add environment variables under <strong>Hosting → Environment variables</strong> (<code>VITE_DEFAULT_MODE</code>, and <code>VITE_API_BASE_URL</code> if pointing to a hosted Express API).</td></tr>
+          <tr><td><strong>6</strong></td><td>Click <strong>Save and deploy</strong>. (Or run <code>npx ampx sandbox</code> locally for a personal AWS Gen 2 sandbox.)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       STOP 07: INTERACTIVE REPOSITORY MAP & 26 TEST SUITES
+       =================================================================== -->
+  <section class="doc-section" id="repo-map">
+    <div class="sec-kicker">Stop 07 · Codebase Explorer</div>
+    <h2 class="sec-title">Repository Layout &amp; 26-File Test Suite</h2>
+
+    <div class="filter-bar">
+      <button class="filter-chip active" onclick="filterTree('all', this)">All Layers</button>
+      <button class="filter-chip" onclick="filterTree('backend', this)">Backend (Express + DynamoDB)</button>
+      <button class="filter-chip" onclick="filterTree('frontend', this)">Frontend + Amplify Gen 2</button>
+      <button class="filter-chip" onclick="filterTree('tests', this)">26 Test Suites (86/86)</button>
+    </div>
+
+    <pre class="cmd-block" id="repo-tree-view" style="border-radius:10px;"></pre>
+  </section>
+
+  <!-- ===================================================================
+       STOP 08: TEAM COLD CREW & EVENT DETAILS
+       =================================================================== -->
+  <section class="doc-section" id="crew">
+    <div class="sec-kicker">Stop 08 · Event 03 · Bharat Builds Tour</div>
+    <h2 class="sec-title">Team Cold Crew — <code>Q7TNVX</code></h2>
+    <p class="lead">
+      Built Dec 17–20, 2026 for <strong>Winter Hacks</strong> (WeMakeDevs × AWS Builder Center · Track: <strong>Blanket Run</strong>).
+    </p>
+
+    <div class="crew-grid">
+      <div class="crew-card">
+        <div class="crew-role">TEAM LEADER</div>
+        <div class="crew-name">SANTHIYA E 25CS664</div>
+        <div class="crew-handle">@santhiyae25cs664</div>
+        <div class="crew-focus">DynamoDB schema architecture (Frozen v1.5), AWS account &amp; repository leadership.</div>
+      </div>
+      <div class="crew-card">
+        <div class="crew-role">CONTRIBUTOR</div>
+        <div class="crew-name">Benjamin Franklin A</div>
+        <div class="crew-handle">@lol_sico_9t5</div>
+        <div class="crew-focus">Frontend portals, React/Vite UI, Leaflet maps &amp; AWS Amplify Gen 2 integration.</div>
+      </div>
+      <div class="crew-card">
+        <div class="crew-role">CONTRIBUTOR</div>
+        <div class="crew-name">Pragathy Maheswaran</div>
+        <div class="crew-handle">@pragathy</div>
+        <div class="crew-focus">Express 5 backend services, delivery lifecycle, WebSockets &amp; automated testing.</div>
+      </div>
+      <div class="crew-card">
+        <div class="crew-role">CONTRIBUTOR</div>
+        <div class="crew-name">Akil Mithran</div>
+        <div class="crew-handle">@akilmithran</div>
+        <div class="crew-focus">End-to-end testing, verification document flow &amp; technical documentation.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="snow-footer">
+    <strong>FrostCourier</strong> · Built in 4 days by Team Cold Crew (<code>Q7TNVX</code>) · Winter Hacks · Bharat Builds Tour<br/>
+    WeMakeDevs × AWS Builder Center · Dec 17–20, 2026
+  </footer>
+</div>
+
+<script>
+/* =====================================================================
+   1. CONTINUOUS DUAL-LAYER 60 FPS CANVAS SNOWFALL WORLD
+   ===================================================================== */
+const backCanvas = document.getElementById('snow-back');
+const frontCanvas = document.getElementById('snow-front');
+const bCtx = backCanvas.getContext('2d');
+const fCtx = frontCanvas.getContext('2d');
+
+let W = window.innerWidth, H = window.innerHeight;
+let snowMode = 'gentle';
+let windTarget = 0.25, windCurrent = 0.25;
+let backFlakes = [], frontFlakes = [];
+
+function resizeSnow() {
+  W = window.innerWidth; H = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  [backCanvas, frontCanvas].forEach(c => {
+    c.width = W * dpr; c.height = H * dpr;
+    c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  });
+}
+
+function makeFlake(layer) {
+  const isFront = layer === 'front';
+  return {
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: isFront ? (2.1 + Math.random() * 2.2) : (0.8 + Math.random() * 1.5),
+    vy: isFront ? (0.85 + Math.random() * 0.9) : (0.32 + Math.random() * 0.55),
+    vx: (Math.random() - 0.5) * 0.35,
+    phase: Math.random() * Math.PI * 2,
+    alpha: isFront ? (0.28 + Math.random() * 0.36) : (0.22 + Math.random() * 0.42),
+  };
+}
+
+function populateSnow() {
+  const mult = snowMode === 'heavy' ? 2.1 : 1.0;
+  const bCount = Math.floor(Math.min(180, (W * H) / 9500) * mult);
+  const fCount = Math.floor(Math.min(34, (W * H) / 48000) * mult);
+  backFlakes = Array.from({ length: bCount }, () => makeFlake('back'));
+  frontFlakes = Array.from({ length: fCount }, () => makeFlake('front'));
+}
+
+window.addEventListener('mousemove', (e) => {
+  windTarget = ((e.clientX / W) - 0.5) * 1.1;
+});
+window.addEventListener('resize', () => { resizeSnow(); populateSnow(); });
+
+function setSnow(mode) {
+  snowMode = mode;
+  ['gentle', 'heavy', 'pause'].forEach(m => {
+    document.getElementById('snow-' + m).classList.toggle('active', m === mode);
+  });
+  if (mode !== 'pause') populateSnow();
+}
+
+function stepFlakes(ctx, list, t, speedMult) {
+  ctx.clearRect(0, 0, W, H);
+  for (let i = 0; i < list.length; i++) {
+    const f = list[i];
+    if (snowMode !== 'pause') {
+      f.y += f.vy * speedMult;
+      f.x += (f.vx + windCurrent * 0.55 + Math.sin(t * 0.001 + f.phase) * 0.35) * speedMult;
+      if (f.y > H + 10) { f.y = -10; f.x = Math.random() * W; }
+      if (f.x > W + 10) f.x = -10;
+      if (f.x < -10) f.x = W + 10;
+    }
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(226, 238, 250, ${f.alpha})`;
+    ctx.fill();
+  }
+}
+
+function tickSnow(t) {
+  windCurrent += (windTarget - windCurrent) * 0.03;
+  const speed = snowMode === 'heavy' ? 1.55 : 1.0;
+  stepFlakes(bCtx, backFlakes, t, speed);
+  stepFlakes(fCtx, frontFlakes, t, speed);
+  requestAnimationFrame(tickSnow);
+}
+
+resizeSnow();
+populateSnow();
+requestAnimationFrame(tickSnow);
+
+/* =====================================================================
+   2. MECHANICAL ARCHITECTURE INTERACTIVE MODE SWITCHER
+   ===================================================================== */
+const ARCH_META = {
+  express: {
+    label: 'ACTIVE CONDUIT: VITE_DEFAULT_MODE=express  →  src/api/express.ts',
+    color: '#5eead4',
+    html: '<div><strong>TELEMETRY BUS:</strong> Express 5 ESM (<code>src/server.js</code>) + JWT/RBAC + <code>liveTrackingWs.js</code> + AWS SDK v3 DynamoDB (7 tables, 11 GSIs).</div><div><code>VITE_DEFAULT_MODE=express</code> · <code>PORT=5000</code></div>'
+  },
+  live: {
+    label: 'ACTIVE CONDUIT: amplify_outputs.json  →  src/api/live.ts (Amplify Gen 2)',
+    color: '#fde68a',
+    html: '<div><strong>TELEMETRY BUS:</strong> Amazon Cognito + <code>post-confirmation λ</code> + AppSync GraphQL Subscriptions + S3 <code>proofs/{identityId}/*</code> + <code>impact-summary λ</code>.</div><div><code>npx ampx sandbox</code> · <code>amplify.yml</code></div>'
+  },
+  demo: {
+    label: 'ACTIVE CONDUIT: VITE_DEFAULT_MODE=demo  →  src/api/demo.ts (Browser)',
+    color: '#bae6fd',
+    html: '<div><strong>TELEMETRY BUS:</strong> Offline browser sandbox backed by <code>seed.ts</code> (Madurai sample accounts, password <code>blanket123</code>) &amp; <code>DemoPanel.tsx</code> reset.</div><div><code>VITE_DEFAULT_MODE=demo</code> · Zero Backend</div>'
+  }
+};
+
+function setArchMode(mode) {
+  ['express', 'live', 'demo'].forEach(m => {
+    document.getElementById('btn-' + m).className = 'mode-btn' + (m === mode ? ' active-' + m : '');
+    const cls = m === mode ? 'mech-lit' : 'mech-dim';
+    document.getElementById('path-' + m).setAttribute('class', cls);
+    document.getElementById('box-' + m).setAttribute('class', cls);
+  });
+  const lbl = document.getElementById('mech-switch-label');
+  lbl.textContent = ARCH_META[mode].label;
+  lbl.setAttribute('fill', ARCH_META[mode].color);
+  document.getElementById('mech-inspector').innerHTML = ARCH_META[mode].html;
+}
+
+/* =====================================================================
+   3. INTERACTIVE N8N-STYLE WORKFLOW NODE INSPECTOR & SIMULATION
+   ===================================================================== */
+const NODES = {
+  1: {
+    title: 'NODE 01 · Role Signup & Verification Proof Intake',
+    desc: 'Registers Donors, Volunteers, and Shelters through strict Zod v4 phone-number and duplicate-account validation. Shelters and Volunteers attach verification PDFs/PNGs saved via documentStorage.js (or S3 proofs/{identityId}/* in Amplify live mode).',
+    tags: ['Auth.tsx', 'auth.validator.js', 'documentStorage.js', 'frostcourier_users'],
+    json: {
+      endpoint: 'POST /api/auth/register/shelter',
+      role: 'SHELTER',
+      approvalStatus: 'PENDING',
+      verificationDoc: 'verification-docs/pending-shelter-hope/proof.pdf',
+      validation: 'Zod v4 · Phone + Duplicate Email Checked ✓'
+    }
+  },
+  2: {
+    title: 'NODE 02 · Admin Verification Gate (IF Branch)',
+    desc: 'Pending shelters and volunteers cannot claim pickups or receive blankets until an Admin inspects their uploaded proof inside ProofViewer.tsx and flips approvalStatus to APPROVED. Rejected accounts route to the DENY branch and are signed out.',
+    tags: ['UsersApprovals.tsx', 'ProofViewer.tsx', 'admin.service.js', 'role.middleware.js'],
+    json: {
+      endpoint: 'PATCH /api/admin/users/:id/approval',
+      reviewer: 'admin@frostcourier.org',
+      branch: 'PASS (APPROVED)',
+      verifiedNGO: true,
+      auditLog: 'USER_APPROVED · persisted in DynamoDB'
+    }
+  },
+  3: {
+    title: 'NODE 03 · Shelter Needs & Donor Map Matching',
+    desc: 'Approved shelters publish urgent blanket counts via ShelterNeeds.tsx and NeedEditor.tsx. Donors save pickup coordinates on Leaflet Map.tsx (Nominatim + OpenStreetMap) and match their blanket bundle to an open shelter need.',
+    tags: ['ShelterNeeds.tsx', 'MyDonations.tsx', 'Map.tsx', 'frostcourier_shelter_requests'],
+    json: {
+      endpoint: 'POST /api/donor/donations',
+      bundle: '12 Heavy Wool Blankets',
+      pickupLocation: 'Madurai Sector 4 (9.9252, 78.1198)',
+      matchedShelter: 'Hope Night Shelter (Urgent: 20 needed)',
+      gsiQuery: 'GSI_CategoryStatus → category=blankets'
+    }
+  },
+  4: {
+    title: 'NODE 04 · Atomic Pickup Claim & Halfway-Stage Lock',
+    desc: 'Directly solves the Blanket Run hard part: deliveryManagement.service.js coordinates pickup claiming in frostcourier_claims_deliveries so two volunteers cannot claim the same bundle, and locks cancellation/quantity edits once the delivery crosses halfway.',
+    tags: ['VolunteerPickups.tsx', 'deliveryManagement.service.js', 'frostcourier_claims_deliveries'],
+    json: {
+      endpoint: 'POST /api/volunteer/pickups/:id/claim',
+      volunteerId: 'vol-25cs677',
+      claimLock: 'ACQUIRED · No duplicate claims permitted',
+      halfwayGuard: 'ACTIVE · Mid-route edits & cancels blocked',
+      status: 'PICKUP_SCHEDULED'
+    }
+  },
+  5: {
+    title: 'NODE 05 · Volunteer Bike Dispatch & Live WebSocket GPS',
+    desc: 'routeService.js calculates the pickup-to-shelter bike route (OpenRouteService with deterministic fallback), while liveTrackingWs.js broadcasts live volunteer coordinates to DeliveryTrackingSheet.tsx for both Donor and Shelter.',
+    tags: ['liveTrackingWs.js', 'routeService.js', 'DeliveryTrackingSheet.tsx', 'Map.tsx'],
+    json: {
+      channel: 'WS /live-tracking?deliveryId=fc-204',
+      courierMode: 'MOTORBIKE · 12 Wool Blankets',
+      coords: { lat: 9.9314, lng: 78.1261, speedKmh: 28 },
+      etaMinutes: 7,
+      status: 'ON_THE_WAY'
+    }
+  },
+  6: {
+    title: 'NODE 06 · Shelter Incoming Confirmation & Stock Sync',
+    desc: 'When the courier arrives at the shelter, staff verify the physical blanket count in Incoming.tsx and confirm handover. Fulfilled counts increment atomically and volunteer stock updates in VolunteerStock.tsx.',
+    tags: ['Incoming.tsx', 'VolunteerStock.tsx', 'shelter.service.js', 'volunteer.service.js'],
+    json: {
+      endpoint: 'POST /api/shelter/incoming/:id/confirm',
+      receivedQty: 12,
+      shelterNeedFulfilled: '12 / 20 blankets',
+      volunteerStockDelta: -12,
+      status: 'HANDED_OVER ✓'
+    }
+  },
+  7: {
+    title: 'NODE 07 · Deduplicated Donor Notification & Impact Rollup',
+    desc: 'Persists a deduplicated completion notification in frostcourier_notifications with durable read-status tracking for DonorNotificationsBell.tsx, and rolls totals into the public impact summary.',
+    tags: ['DonorNotificationsBell.tsx', 'frostcourier_notifications', 'impact-summary λ'],
+    json: {
+      table: 'frostcourier_notifications',
+      eventKey: 'DELIVERY_HANDED_OVER#fc-204',
+      deduplicated: true,
+      readStatusPersisted: true,
+      message: 'Your 12 wool blankets reached Hope Night Shelter.'
+    }
+  },
+  8: {
+    title: 'BRANCH · Rejected / Deactivated Account Path',
+    desc: 'If verification proofs fail Admin inspection or an account is deactivated, the session is revoked with a clear status notice and written to the audit log.',
+    tags: ['admin.service.js', 'auth.middleware.js', 'ActivityLog'],
+    json: {
+      approvalStatus: 'REJECTED',
+      operationalAccess: false,
+      action: 'Session terminated · Re-upload proof required'
+    }
+  }
+};
+
+function selectNode(id) {
+  document.querySelectorAll('.n8n-node').forEach(el => el.classList.remove('n8n-node-active'));
+  const target = document.getElementById('node-' + id);
+  if (target) target.classList.add('n8n-node-active');
+  const d = NODES[id];
+  document.getElementById('drawer-title').textContent = d.title;
+  document.getElementById('drawer-desc').textContent = d.desc;
+  document.getElementById('drawer-tags').innerHTML = d.tags.map(t => `<span class="tag-pill">${t}</span>`).join('');
+  document.getElementById('drawer-json').textContent = JSON.stringify(d.json, null, 2);
+}
+
+let simTimer = null;
+function runWorkflowSim() {
+  if (simTimer) { clearInterval(simTimer); simTimer = null; }
+  let step = 1;
+  const statusEl = document.getElementById('sim-status');
+  selectNode(1);
+  statusEl.textContent = 'RUNNING SIMULATION · STEP 1 / 7 (ROLE SIGNUP)';
+  simTimer = setInterval(() => {
+    step++;
+    if (step > 7) {
+      clearInterval(simTimer); simTimer = null;
+      statusEl.textContent = 'SIMULATION COMPLETE · 12 BLANKETS HANDED OVER & DONOR NOTIFIED ✓';
+      return;
+    }
+    selectNode(step);
+    statusEl.textContent = `RUNNING SIMULATION · STEP ${step} / 7 (${NODES[step].title.split('·')[1].trim().toUpperCase()})`;
+  }, 1350);
+}
+
+/* =====================================================================
+   4. FILTERABLE REPOSITORY TREE
+   ===================================================================== */
+const TREES = {
+  all: `.
+├── backend/                               # Express 5 ESM API + WebSockets + DynamoDB
+│   ├── src/
+│   │   ├── app.js · server.js             # HTTP + WS server entrypoint (PORT 5000)
+│   │   ├── config/                        # env.js (Zod v4) · dynamodb.js (AWS SDK v3)
+│   │   ├── routes/                        # public · auth · donor · volunteer · shelter · admin
+│   │   ├── controllers/                   # Role-specific HTTP handlers
+│   │   ├── services/                      # Domain workflows + deliveryManagement.service.js
+│   │   ├── validators/                    # Zod v4 schemas per role
+│   │   ├── middleware/                    # auth.middleware · role.middleware · error.middleware
+│   │   ├── repositories/                  # In-memory wrappers + dynamodb/*.dynamodb.repository.js
+│   │   └── utils/                         # apiResponse · documentStorage · generateToken · liveTrackingWs · routeService
+│   └── tests/                             # 26 test files · 86/86 tests passing
+├── blanket-run-frontend/frontend/         # React 18.3 + Vite 5.4 + TypeScript 5.9 + Leaflet
+│   ├── amplify/                           # AWS Amplify Gen 2 (backend.ts, auth+λ, data, storage, impact-summary λ)
+│   ├── amplify.yml                        # Amplify Hosting monorepo CI/CD build spec
+│   └── src/
+│       ├── api/                           # index.ts · types.ts · express.ts · live.ts · demo.ts · seed.ts
+│       ├── components/                    # Map · DeliveryTrackingSheet · ProofViewer · NeedEditor · Addresses · UI
+│       └── pages/                         # public · auth · donor · volunteer · shelter · admin · Profile
+├── docs/
+│   ├── assets/                            # Animated dark-mode snowfall SVGs
+│   └── dynamodb/                          # final-schema.md (Frozen v1.5) · stage-3-implementation-plan.md
+└── frontend-backend-integration-plan.md   # 37-method API compatibility matrix`,
+  backend: `backend/src/
+├── app.js · server.js                     # Express 5.1 app + WebSocket server upgrade
+├── config/
+│   ├── env.js                             # Zod-validated env loader (STORAGE_BACKEND=memory|dynamodb)
+│   └── dynamodb.js                        # Lazy AWS SDK v3 DynamoDBDocumentClient
+├── routes/ & controllers/ & validators/   # public · auth · donor · volunteer · shelter · admin
+├── services/
+│   ├── deliveryManagement.service.js      # Shared atomic claim + halfway-stage guard lifecycle
+│   ├── donor.service.js · shelter.service.js · volunteer.service.js · admin.service.js
+├── repositories/
+│   ├── *.repository.js                    # Memory mode dispatch wrappers
+│   └── dynamodb/                          # 4 DynamoDB adapters + itemHelpers.js + seedReference.js
+└── utils/
+    ├── liveTrackingWs.js                  # Real-time WebSocket tracking rooms
+    ├── routeService.js                    # OpenRouteService routing + timeout fallback
+    └── documentStorage.js                 # Private verification PDF/PNG handler`,
+  frontend: `blanket-run-frontend/frontend/
+├── amplify/
+│   ├── backend.ts                         # Wires auth, data, storage
+│   ├── auth/                              # Cognito 4 groups + post-confirmation Lambda trigger
+│   ├── data/resource.ts                   # 7 AppSync models + field-level Admin rules
+│   ├── storage/resource.ts                # S3 bucket for proofs/{identityId}/*
+│   └── functions/impact-summary/          # Public impact summary Lambda
+├── amplify.yml                            # pipeline-deploy + vite build -> dist/
+└── src/
+    ├── api/                               # index.ts (3-mode switcher) · express.ts · live.ts · demo.ts
+    ├── pages/donor/                       # DonorDashboard · MyDonations · FindNgo · Matches
+    ├── pages/volunteer/                   # VolunteerPickups · VolunteerStock · VolunteerShelters
+    ├── pages/shelter/                     # ShelterNeeds · Incoming
+    └── pages/admin/                       # AdminDashboard · UsersApprovals · Donations · Needs · Pickups`,
+  tests: `backend/tests/  (26 Test Files · 86/86 Passing)
+├── Auth & Registration (3):   auth.test.js · stage5Registration.test.js · profileSettings.test.js
+├── Donor & Matching (4):      donor.test.js · myDonations.test.js · matchesAndPickups.test.js · matchingPickup.test.js
+├── Volunteer & WS (5):        volunteer.test.js · volunteerTracking.test.js · volunteerE2E.test.js · liveTrackingWs.test.js · routeService.test.js
+├── Shelter & Delivery (3):    shelter.test.js · shelters.test.js · deliveryManagement.test.js
+├── Admin & Public (3):        admin.test.js · dashboard.test.js · public.test.js
+├── DynamoDB & Runtime (6):    userDynamoDbAdapter · shelterDynamoDbAdapter · donationDynamoDbAdapter · volunteerDynamoDbAdapter · dynamodbLocalIntegration · dynamodbLocalRuntime
+└── System & Health (2):       e2e.test.js · health.test.js`
+};
+
+function filterTree(key, btn) {
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('repo-tree-view').textContent = TREES[key];
+}
+document.getElementById('repo-tree-view').textContent = TREES.all;
+
+/* Copy button helper */
+function copyCode(btn) {
+  const pre = btn.closest('.code-card').querySelector('pre');
+  navigator.clipboard.writeText(pre.textContent).then(() => {
+    const old = btn.textContent;
+    btn.textContent = 'Copied ✓';
+    setTimeout(() => btn.textContent = old, 1400);
+  });
+}
+</script>
+</body>
+</html>
