@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 110" width="1200" height="110">
+  <defs>
+    <style type="text/css"><![CDATA[
+      .f1 { animation: ff1 8s linear infinite; }
+      .f2 { animation: ff2 13s linear infinite; }
+      @keyframes ff1 { 0% { transform: translate(0, -10px); } 100% { transform: translate(12px, 120px); } }
+      @keyframes ff2 { 0% { transform: translate(0, -10px); } 100% { transform: translate(-10px, 120px); } }
+    ]]></style>
+  </defs>
+  <rect width="1200" height="110" rx="12" fill="#161616" stroke="#2c2c2c"/>
+  <circle class="f1" cx="120" cy="0" r="2.0" fill="#ffffff" opacity="0.7" style="animation-delay:-2s"/>
+  <circle class="f2" cx="310" cy="0" r="1.5" fill="#94a3b8" opacity="0.35" style="animation-delay:-6s"/>
+  <circle class="f1" cx="540" cy="0" r="1.9" fill="#ffffff" opacity="0.7" style="animation-delay:-1s"/>
+  <circle class="f2" cx="760" cy="0" r="1.6" fill="#94a3b8" opacity="0.35" style="animation-delay:-9s"/>
+  <circle class="f1" cx="980" cy="0" r="2.1" fill="#ffffff" opacity="0.7" style="animation-delay:-4s"/>
+  <circle class="f2" cx="1120" cy="0" r="1.4" fill="#94a3b8" opacity="0.35" style="animation-delay:-7s"/>
+  <text x="600" y="48" text-anchor="middle" fill="#e5e5e5" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="600">Built in 4 days by Team Cold Crew (Q7TNVX) · Winter Hacks · Bharat Builds Tour</text>
+  <text x="600" y="74" text-anchor="middle" fill="#9ca3af" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace" font-size="13">WeMakeDevs × AWS Builder Center  ·  Dec 17–20, 2026  ·  FrostCourier (Blanket Run)</text>
+</svg>
