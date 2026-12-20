@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="(https://lolsico9t5.github.io/frostcourier-demo-vdo/)">
+  <a href="https://lolsico9t5.github.io/frostcourier-demo-vdo/">
     <img src="docs/assets/snow-link-banner.svg" alt="Open Interactive Full-Page Snowfall World README" width="88%" />
   </a>
 </p>
