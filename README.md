@@ -8,14 +8,6 @@
   </a>
 </p>
 
-<p align="center">
-  <strong>Live AWS Amplify App:</strong> <a href="https://frostcourier.amplify.app/"><strong>https://frostcourier.amplify.app/</strong></a> &nbsp;·&nbsp;
-  <strong>Demo Video (&lt; 3 min):</strong> <a href="#demo-video--3-min"><strong>Watch Walkthrough</strong></a> &nbsp;·&nbsp;
-  <strong>Verification:</strong> <strong>86/86 Backend Tests Passing</strong>
-</p>
-
----
-
 ### Dispatch Manifest · What Lives in This Repo
 
 | Stop | Section | What's Inside |
