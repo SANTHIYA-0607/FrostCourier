@@ -3,7 +3,15 @@
 </p>
 
 <p align="center">
-  <strong>Interactive Full-Page Snowfall World Version:</strong> Open <code>docs/frostcourier-snowfall-readme.html</code> in any browser (or enable GitHub Pages on <code>docs/</code>) for the live 60 FPS continuous snowfall README with the clickable mechanical architecture switcher and interactive n8n workflow simulator.
+  <a href="YOUR_GITHUB_PAGES_LINK">
+    <img src="docs/assets/snow-link-banner.svg" alt="Open Interactive Full-Page Snowfall World README" width="88%" />
+  </a>
+</p>
+
+<p align="center">
+  <strong>Live AWS Amplify App:</strong> <a href="https://frostcourier.amplify.app/"><strong>https://frostcourier.amplify.app/</strong></a> &nbsp;·&nbsp;
+  <strong>Demo Video (&lt; 3 min):</strong> <a href="#demo-video--3-min"><strong>Watch Walkthrough</strong></a> &nbsp;·&nbsp;
+  <strong>Verification:</strong> <strong>86/86 Backend Tests Passing</strong>
 </p>
 
 ---
@@ -12,14 +20,40 @@
 
 | Stop | Section | What's Inside |
 | :--- | :--- | :--- |
-| **`01`** | [**The Winter Hacks Brief**](#the-winter-hacks-brief-blanket-run) | WeMakeDevs × AWS Builder Center problem statement & why informal blanket drives fail |
-| **`02`** | [**Mechanical System Architecture**](#system-architecture) | Working animated schematic across `express.ts`, `live.ts` (Amplify Gen 2), and `demo.ts` |
-| **`03`** | [**n8n-Style End-to-End Workflow**](#end-to-end-application-workflow) | 7-node dispatch graph from verification upload & admin gate to WS bike tracking & handover |
-| **`04`** | [**AWS & DynamoDB Schema (v1.5)**](#built-on-aws--dynamodb-schema-frozen-v15) | 7 `PAY_PER_REQUEST` DynamoDB tables, 11 GSIs, Cognito, AppSync, Lambda & S3 |
-| **`05`** | [**Sprint Postmortem & Limits**](#key-development-challenges--resolutions) | 8 real bugs fixed, **86/86 backend tests passing**, and honest v1.5 DynamoDB limits |
-| **`06`** | [**Windows Bring-Up & Amplify Deploy**](#bring-up-windows-local--aws-amplify) | Verified `env.js` keys, PowerShell Memory/Docker Local commands & Amplify monorepo setup |
-| **`07`** | [**Repo Layout & 26 Test Suites**](#repository-layout--test-suite) | Full directory map across `backend/`, `blanket-run-frontend/frontend/`, and `docs/` |
-| **`08`** | [**Team Cold Crew (`Q7TNVX`)**](#event--team--cold-crew) | Event 03 · Bharat Builds Tour contributors & roles |
+| **`01`** | [**Demo Video (< 3 min)**](#demo-video--3-min) | Clickable YouTube walkthrough + live AWS Amplify link (`frostcourier.amplify.app`) |
+| **`02`** | [**The Winter Hacks Brief**](#the-winter-hacks-brief-blanket-run) | WeMakeDevs × AWS Builder Center problem statement & why informal blanket drives fail |
+| **`03`** | [**Mechanical System Architecture**](#system-architecture) | Working animated schematic across `express.ts`, `live.ts` (Amplify Gen 2), and `demo.ts` |
+| **`04`** | [**n8n-Style End-to-End Workflow**](#end-to-end-application-workflow) | 7-node dispatch graph from verification upload & admin gate to WS scooty tracking & handover |
+| **`05`** | [**AWS & DynamoDB Schema (v1.5)**](#built-on-aws--dynamodb-schema-frozen-v15) | 7 `PAY_PER_REQUEST` DynamoDB tables, 11 GSIs, Cognito, AppSync, Lambda & S3 |
+| **`06`** | [**Sprint Postmortem & Limits**](#key-development-challenges--resolutions) | 8 real bugs fixed, **86/86 backend tests passing**, and honest v1.5 DynamoDB limits |
+| **`07`** | [**Windows Bring-Up & Amplify Deploy**](#bring-up-windows-local--aws-amplify) | Verified `env.js` keys, PowerShell Memory/Docker Local commands & Amplify monorepo setup |
+| **`08`** | [**Repo Layout & 26 Test Suites**](#repository-layout--test-suite) | Full directory map across `backend/`, `blanket-run-frontend/frontend/`, and `docs/` |
+| **`09`** | [**Team Cold Crew (`Q7TNVX`)**](#event--team--cold-crew) | Clickable teammate profiles, photos & project roles |
+
+<p align="center">
+  <img src="docs/assets/snow-divider.svg" alt="" width="100%" />
+</p>
+
+## Demo Video (< 3 min)
+
+> **Live App:** [https://frostcourier.amplify.app/](https://frostcourier.amplify.app/) &nbsp;|&nbsp; **Interactive Snowfall Page:** [Paste Your GitHub Pages Link Here](YOUR_GITHUB_PAGES_LINK)
+
+<!--
+  HOW TO LINK YOUR YOUTUBE VIDEO (2 SECONDS):
+  1. Replace YOUR_YOUTUBE_VIDEO_ID below with your YouTube video ID (e.g., dQw4w9WgXcQ).
+  2. Optional: to display your actual YouTube thumbnail directly instead of the custom card,
+     change src="docs/assets/demo-video-card.svg" to src="https://img.youtube.com/vi/YOUR_YOUTUBE_VIDEO_ID/maxresdefault.jpg"
+-->
+<p align="center">
+  <a href="https://youtu.be/YOUR_YOUTUBE_VIDEO_ID" target="_blank">
+    <img src="docs/assets/demo-video-card.svg" alt="Watch FrostCourier Demo Video on YouTube" width="88%" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://youtu.be/YOUR_YOUTUBE_VIDEO_ID"><strong>▶ Watch Full Walkthrough on YouTube</strong></a> &nbsp;·&nbsp;
+  <a href="https://frostcourier.amplify.app/"><strong>Launch Live App (AWS Amplify)</strong></a>
+</p>
 
 <p align="center">
   <img src="docs/assets/snow-divider.svg" alt="" width="100%" />
@@ -66,7 +100,7 @@ One React 18 / Vite / TypeScript UI talks to a single typed contract (`src/api/t
   <img src="docs/assets/workflow-n8n.svg" alt="FrostCourier n8n-Style End-to-End Application Workflow" width="100%" />
 </p>
 
-**Donation Lifecycle:** `Pending` (listed with Leaflet pin) → `Matched` (to an open shelter need) → `Pickup scheduled` (volunteer claims bundle atomically) → `On the way` (live WebSocket bike route) → `Handed over` (shelter confirms count, stock reconciles, donor notified).
+**Donation Lifecycle:** `Pending` (listed with Leaflet pin) → `Matched` (to an open shelter need) → `Pickup scheduled` (volunteer claims bundle atomically) → `On the way` (live WebSocket courier route) → `Handed over` (shelter confirms count, stock reconciles, donor notified).
 
 ### Role Portals Built in the UI
 - **Public & Auth:** `Home.tsx`, `Auth.tsx`, `Profile.tsx`
@@ -83,7 +117,7 @@ One React 18 / Vite / TypeScript UI talks to a single typed contract (`src/api/t
 
 | AWS Service | Where It Lives in the Repo | Role in FrostCourier |
 | :--- | :--- | :--- |
-| **AWS Amplify Hosting** | `blanket-run-frontend/frontend/amplify.yml` | Monorepo CI/CD running `npx ampx pipeline-deploy` and Vite production build into `dist/`. |
+| **AWS Amplify Hosting** | `blanket-run-frontend/frontend/amplify.yml` | Live deployment at [frostcourier.amplify.app](https://frostcourier.amplify.app/) running `npx ampx pipeline-deploy` and Vite build into `dist/`. |
 | **AWS Amplify Gen 2** | `blanket-run-frontend/frontend/amplify/backend.ts` | TypeScript IaC wiring Cognito Auth, AppSync Data, and S3 Storage. |
 | **Amazon DynamoDB** | `backend/src/config/dynamodb.js`, `repositories/dynamodb/*.js` | 7-table `PAY_PER_REQUEST` store via AWS SDK v3 `DynamoDBDocumentClient`. |
 | **Amazon Cognito + λ** | `amplify/auth/resource.ts`, `post-confirmation/handler.ts` | Email/password auth, 4 RBAC groups, post-confirmation Lambda creating `UserProfile`. |
@@ -186,6 +220,8 @@ npm run build                       # tsc -b + Vite production bundle
 
 ### 4. Deploy with AWS Amplify Hosting (Monorepo Setup)
 
+Live URL: **[https://frostcourier.amplify.app/](https://frostcourier.amplify.app/)**
+
 1. Push the clean repository to GitHub (keep `.env` files and local `backend/.data/` test uploads git-ignored).
 2. Open **AWS Amplify Console** → **Create new app** → connect your GitHub repo and branch.
 3. Enable **My app is a monorepo** and set the app root directory to:
@@ -193,7 +229,7 @@ npm run build                       # tsc -b + Vite production bundle
    blanket-run-frontend/frontend
    ```
 4. Amplify picks up `blanket-run-frontend/frontend/amplify.yml` automatically (`npx ampx pipeline-deploy` + `npm run build` → `dist/`).
-5. Add environment variables under **Hosting → Environment variables** (`VITE_DEFAULT_MODE`, and `VITE_API_BASE_URL` if connecting to a hosted Express backend), then click **Save and deploy**.
+5. Leave environment variables empty for full **AWS Amplify Gen 2 (`live`)** mode (or set `VITE_DEFAULT_MODE=express` and `VITE_API_BASE_URL` only if pointing to a separately hosted Express server), then click **Save and deploy**.
 
 <p align="center">
   <img src="docs/assets/snow-divider.svg" alt="" width="100%" />
@@ -221,8 +257,10 @@ npm run build                       # tsc -b + Vite production bundle
 │       ├── components/                    # Map · DeliveryTrackingSheet · ProofViewer · NeedEditor · Addresses · UI
 │       └── pages/                         # public · auth · donor · volunteer · shelter · admin · Profile
 ├── docs/
-│   ├── assets/                            # hero-courier.svg + animated architecture, n8n & snowfall SVGs
-│   ├── frostcourier-snowfall-readme.html  # Single-file interactive snowfall-world HTML README
+│   ├── index.html                         # GitHub Pages interactive 60 FPS snowfall README
+│   ├── assets/
+│   │   ├── team/                          # Clickable Cold Crew studio avatars (PNG)
+│   │   └── *.svg                          # hero-courier · snow-link-banner · demo-video-card · architecture · n8n · dividers
 │   └── dynamodb/                          # final-schema.md (Frozen v1.5) · stage-3-implementation-plan.md
 └── frontend-backend-integration-plan.md   # 37-method Frontend ↔ Backend compatibility matrix
 ```
@@ -247,13 +285,44 @@ Built for **Event 03 · Bharat Builds Tour — Winter Hacks** (Dec 17–20, 2026
 
 - **Track / Prompt:** Blanket Run (Winter & Festive Season on AWS)
 - **Team Name:** Cold Crew · **Team Code:** `Q7TNVX`
+- **Live Deployment:** [https://frostcourier.amplify.app/](https://frostcourier.amplify.app/)
 
-| Member | Handle | Role | Focus |
-| :--- | :--- | :--- | :--- |
-| **SANTHIYA E 25CS664** | `@santhiyae25cs664` | **Team Leader** | DynamoDB |
-| **Benjamin Franklin A** | `@lol_sico_9t5` | **Contributor** | Frontend, AWS Amplify, UI |
-| **Pragathy Maheswaran** | `@pragathy` | **Contributor** | Backend, Testing |
-| **Akil Mithran** | `@akilmithran` | **Contributor** | Testing, Docs, Verification Flow |
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <a href="https://github.com/SANTHIYA-0607">
+        <img src="docs/assets/team/santhiya.png" width="145" alt="Santhiya E" /><br />
+        <strong>Santhiya E</strong>
+      </a><br />
+      <sub><code>@SANTHIYA-0607</code></sub><br />
+      <sub><strong>Team Leader</strong><br />DynamoDB Architecture</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/lolsico9t5">
+        <img src="docs/assets/team/benjamin.png" width="145" alt="Benjamin Franklin A" /><br />
+        <strong>Benjamin Franklin A</strong>
+      </a><br />
+      <sub><code>@lolsico9t5</code></sub><br />
+      <sub><strong>Contributor</strong><br />Frontend, AWS Amplify &amp; UI</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/pragathy272007-tech">
+        <img src="docs/assets/team/pragathy.png" width="145" alt="Pragathy Maheswaran" /><br />
+        <strong>Pragathy Maheswaran</strong>
+      </a><br />
+      <sub><code>@pragathy272007-tech</code></sub><br />
+      <sub><strong>Contributor</strong><br />Backend &amp; Testing</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/Akilmithran">
+        <img src="docs/assets/team/akil.png" width="145" alt="Akil Mithran" /><br />
+        <strong>Akil Mithran</strong>
+      </a><br />
+      <sub><code>@Akilmithran</code></sub><br />
+      <sub><strong>Contributor</strong><br />Testing, Docs &amp; Verification</sub>
+    </td>
+  </tr>
+</table>
 
 <p align="center">
   <img src="docs/assets/footer-snow.svg" alt="Team Cold Crew — Winter Hacks 2026" width="100%" />
